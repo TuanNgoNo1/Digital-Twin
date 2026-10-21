@@ -21,22 +21,22 @@ public static class SceneAuthoredWiringBoardSetup
         {
             { "24VDC", new Vector2(116f, 228f) }, { "GND_24V", new Vector2(246f, 228f) },
             { "5VDC", new Vector2(396f, 228f) }, { "GND_5V", new Vector2(523f, 228f) },
-            { "X4", new Vector2(137f, 410.5f) }, { "X3", new Vector2(137f, 473.5f) },
-            { "X2", new Vector2(137f, 537.5f) }, { "X1", new Vector2(137f, 600.5f) },
-            { "X0", new Vector2(137f, 665.5f) }, { "SS", new Vector2(137f, 730.5f) },
+            { "X4", new Vector2(137f, 412f) }, { "X3", new Vector2(137f, 478.5f) },
+            { "X2", new Vector2(137f, 544.5f) }, { "X1", new Vector2(137f, 608f) },
+            { "X0", new Vector2(137f, 672f) }, { "SS", new Vector2(137f, 734.5f) },
             { "Y4", new Vector2(409f, 418.5f) }, { "Y3", new Vector2(409f, 486f) },
-            { "Y2", new Vector2(408.5f, 554f) }, { "Y1", new Vector2(408.65f, 624.13f) },
-            { "Y0", new Vector2(408.51f, 689.15f) }, { "+V4", new Vector2(537.5f, 427f) },
+            { "Y2", new Vector2(408.5f, 554f) }, { "Y1", new Vector2(409f, 625f) },
+            { "Y0", new Vector2(408.5f, 698.5f) }, { "+V4", new Vector2(537.5f, 427f) },
             { "+V3", new Vector2(537.5f, 502f) }, { "+V2", new Vector2(537.5f, 578.5f) },
-            { "+V1", new Vector2(539.2f, 656.6f) }, { "+V0", new Vector2(538.6f, 731.8f) },
+            { "+V1", new Vector2(537f, 654.5f) }, { "+V0", new Vector2(538f, 733f) },
             { "Pin11", new Vector2(678f, 338f) }, { "Pin12", new Vector2(678f, 400f) },
             { "Pin9", new Vector2(678f, 460f) }, { "Pin10", new Vector2(678f, 524.5f) },
             { "Pin15", new Vector2(678f, 611f) }, { "Pin16", new Vector2(678f, 672f) },
-            { "Pin13", new Vector2(678.85f, 724.9f) }, { "Pin14", new Vector2(678.75f, 782.2f) },
+            { "Pin13", new Vector2(678f, 729f) }, { "Pin14", new Vector2(678f, 785.5f) },
             { "oA", new Vector2(863.5f, 377f) }, { "oB", new Vector2(865.5f, 458.5f) },
-            { "oC", new Vector2(865.5f, 535f) }, { "Motor_A", new Vector2(1087f, 562f) },
-            { "Motor_B", new Vector2(1087f, 621f) }, { "Motor_C", new Vector2(1087f, 680f) },
-            { "Enc_A", new Vector2(1130f, 802f) }, { "Enc_B", new Vector2(1130.5f, 885.5f) }
+            { "oC", new Vector2(865.5f, 535f) }, { "Motor_A", new Vector2(1088f, 560f) },
+            { "Motor_B", new Vector2(1088f, 621f) }, { "Motor_C", new Vector2(1087.5f, 681.5f) },
+            { "Enc_A", new Vector2(1128f, 805.5f) }, { "Enc_B", new Vector2(1128f, 884f) }
         };
 
     [MenuItem("Tools/Digital Twin/Build scene-authored 2D wiring board")]
@@ -118,8 +118,7 @@ public static class SceneAuthoredWiringBoardSetup
                 : (socket.transform.position, socket.transform.rotation);
             float horizontal = pixel.x / texture.width - 0.5f;
             float vertical = 0.5f - pixel.y / texture.height;
-            Vector3 wiringPosition = surface.transform.TransformPoint(
-                new Vector3(horizontal, vertical, 0f)) + normal * 0.01f;
+            Vector3 wiringPosition = center + right * (horizontal * width) + up * (vertical * height) + normal * 0.01f;
             Quaternion wiringRotation = surface.transform.rotation;
             socket.transform.SetPositionAndRotation(wiringPosition, wiringRotation);
 
@@ -143,8 +142,7 @@ public static class SceneAuthoredWiringBoardSetup
 
             float horizontal = entry.Value.x / texture.width - 0.5f;
             float vertical = 0.5f - entry.Value.y / texture.height;
-            Vector3 position = surface.transform.TransformPoint(
-                new Vector3(horizontal, vertical, 0f)) + normal * 0.012f;
+            Vector3 position = center + right * (horizontal * width) + up * (vertical * height) + normal * 0.012f;
             GameObject obstacle = new GameObject($"AvoidSocket_{entry.Key}");
             obstacle.transform.SetParent(surface.transform, true);
             obstacle.transform.position = position;
@@ -195,27 +193,12 @@ public static class SceneAuthoredWiringBoardSetup
         if (prefab == null) return;
         GameObject visual = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
         visual.name = $"Jack_{socket.socketID}_{color}";
-        visual.transform.SetPositionAndRotation(
-            socket.transform.position,
-            Quaternion.LookRotation(
-                (camera.transform.position - socket.transform.position).normalized,
-                camera.transform.up));
+        visual.transform.SetPositionAndRotation(socket.transform.position, camera.transform.rotation * Quaternion.Euler(0f, 180f, 0f));
         if (TryGetBounds(visual, out Bounds bounds))
         {
             float diameter = Mathf.Max(ProjectedSize(bounds, camera.transform.right), ProjectedSize(bounds, camera.transform.up));
             float target = ScreenPixelsToWorld(camera, socket.transform.position, JackDiameterPixels);
             if (diameter > 0.000001f && target > 0f) visual.transform.localScale *= target / diameter;
-
-            // Align in screen space because the jack protrudes toward the
-            // camera; matching only its board-plane position causes parallax.
-            if (TryGetBounds(visual, out Bounds scaledBounds))
-            {
-                Vector3 socketScreen = camera.WorldToScreenPoint(socket.transform.position);
-                Vector3 visualScreen = camera.WorldToScreenPoint(scaledBounds.center);
-                Vector3 alignedCenter = camera.ScreenToWorldPoint(
-                    new Vector3(socketScreen.x, socketScreen.y, visualScreen.z));
-                visual.transform.position += alignedCenter - scaledBounds.center;
-            }
         }
         foreach (Collider collider in visual.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
         foreach (Renderer renderer in visual.GetComponentsInChildren<Renderer>(true))
@@ -255,33 +238,9 @@ public static class SceneAuthoredWiringBoardSetup
     {
         Renderer[] renderers = root.GetComponentsInChildren<Renderer>(true);
         if (renderers.Length == 0) { bounds = default; return false; }
-
-        bounds = default;
-        bool initialized = false;
-        foreach (Renderer renderer in renderers)
-        {
-            Bounds local = renderer.localBounds;
-            for (int x = -1; x <= 1; x += 2)
-            for (int y = -1; y <= 1; y += 2)
-            for (int z = -1; z <= 1; z += 2)
-            {
-                Vector3 corner = local.center + Vector3.Scale(
-                    local.extents,
-                    new Vector3(x, y, z));
-                Vector3 worldCorner = renderer.transform.TransformPoint(corner);
-                if (!initialized)
-                {
-                    bounds = new Bounds(worldCorner, Vector3.zero);
-                    initialized = true;
-                }
-                else
-                {
-                    bounds.Encapsulate(worldCorner);
-                }
-            }
-        }
-
-        return initialized;
+        bounds = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+        return true;
     }
 
     private static GameObject FindByName(Scene scene, string name) =>

@@ -18926,11 +18926,6 @@ MonoBehaviour:
   - {fileID: 1636069362}
   - {fileID: 1487422480}
   - {fileID: 1756092542}
-  boardPreviewMaterial: {fileID: 2100000, guid: ae27e628a0af29c4ba286b456bf4b8d6, type: 2}
-  demoWirePrefabs:
-  - {fileID: 919132149155446097, guid: c9e47ad77ff7b4d4aa00d76de20cc0cb, type: 3}
-  - {fileID: 919132149155446097, guid: 189dbd6adc9d94c49b672b7caa1c09da, type: 3}
-  - {fileID: 919132149155446097, guid: e2a7e84586106d140ac3e0588e4624e4, type: 3}
   jack35Prefab: {fileID: 919132149155446097, guid: bc0e2946d1de5864c8650afa9e7de472, type: 3}
   wireMaterials:
   - {fileID: 2100000, guid: 3599ee6dee3207348ac21afc833bc90d, type: 2}
@@ -56304,7 +56299,6 @@ MonoBehaviour:
   cursorObject: {fileID: 1209253309}
   cursorImage: {fileID: 1209253310}
   handIconsTexture: {fileID: 2800000, guid: 7ad721aa697a710468d72d7ff643391f, type: 3}
-  boardPreviewMaterial: {fileID: 2100000, guid: ae27e628a0af29c4ba286b456bf4b8d6, type: 2}
   connectedWirePrefab: {fileID: 919132149155446097, guid: e435aa298839e9641ae9c27cfd158ea9, type: 3}
   jack35Prefab: {fileID: 919132149155446097, guid: bc0e2946d1de5864c8650afa9e7de472, type: 3}
   wireMaterial: {fileID: 2100000, guid: 3599ee6dee3207348ac21afc833bc90d, type: 2}

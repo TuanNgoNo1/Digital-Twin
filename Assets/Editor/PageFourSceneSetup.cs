@@ -155,8 +155,6 @@ public static class PageFourSceneSetup
         serialized.FindProperty("cursorObject").objectReferenceValue = cursor;
         serialized.FindProperty("cursorImage").objectReferenceValue = cursorImage;
         serialized.FindProperty("handIconsTexture").objectReferenceValue = handIcons;
-        serialized.FindProperty("boardPreviewMaterial").objectReferenceValue =
-            AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/NewServoWiringBoard_2D.mat");
         serialized.FindProperty("connectedWirePrefab").objectReferenceValue =
             AssetDatabase.LoadAssetAtPath<GameObject>(
                 "Assets/3D_Thay_Tien_Wires/Wires 1/Wire_Head_Yellow(Y0-Pin11).obj");

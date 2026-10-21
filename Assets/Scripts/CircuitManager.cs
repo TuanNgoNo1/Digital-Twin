@@ -146,10 +146,6 @@ public class CircuitManager : MonoBehaviour
     private Material newBoardMaterial;
     private GameObject newBoardSurface;
     private GameObject newSocketVisualRoot;
-    private GameObject motorSocketLabelRoot;
-    private readonly List<MotorSocketLabelBinding> motorSocketLabels =
-        new List<MotorSocketLabelBinding>();
-    private SocketPoint hoveredSocket;
     private SceneAuthoredWiringBoard sceneAuthoredWiringBoard;
     private readonly List<SavedRendererVisibility> legacyRendererStates = new List<SavedRendererVisibility>();
     private readonly List<SavedSocketPose> savedSocketPoses = new List<SavedSocketPose>();
@@ -172,13 +168,6 @@ public class CircuitManager : MonoBehaviour
         public string WireName;
         public string SocketA;
         public string SocketB;
-    }
-
-    private sealed class MotorSocketLabelBinding
-    {
-        public SocketPoint Socket;
-        public RectTransform Rect;
-        public Vector2 ScreenOffset;
     }
 
     private sealed class SavedRendererVisibility
@@ -211,37 +200,7 @@ public class CircuitManager : MonoBehaviour
     private void Update()
     {
         HandleCompletionCheatCode();
-        UpdateSocketHover();
         HandleSocketClickInput();
-        UpdateMotorSocketLabelPositions();
-    }
-
-    private void UpdateSocketHover()
-    {
-        SocketPoint nextHoveredSocket = null;
-        bool canHover = connectBySocketClick && initialized && !popupVisible &&
-            !systemUnlocked && visibleStepIndex == currentStepIndex;
-        if (canHover)
-        {
-            Vector2 screenPosition = Mouse.current != null
-                ? Mouse.current.position.ReadValue()
-                : (Vector2)Input.mousePosition;
-            if (!IsScreenPointInside(resetStepButton, screenPosition) &&
-                !IsScreenPointInside(previousStepButton, screenPosition) &&
-                !IsPointerOverStepNavigation(screenPosition))
-            {
-                nextHoveredSocket = FindSocketAtScreenPosition(screenPosition);
-            }
-        }
-
-        if (hoveredSocket == nextHoveredSocket)
-            return;
-
-        if (hoveredSocket != null)
-            hoveredSocket.SetPointerHover(false);
-        hoveredSocket = nextHoveredSocket;
-        if (hoveredSocket != null)
-            hoveredSocket.SetPointerHover(true);
     }
 
     private void HandleSocketClickInput()
@@ -371,7 +330,6 @@ public class CircuitManager : MonoBehaviour
         CreateGuideReturnButton();
         CreatePracticalWorkspaceLayout();
         ApplyNewServoBoardLayout();
-        CreateMotorSocketLabels(Camera.main);
         EnsureBoardStepHeading();
         ApplyExtraBoldPracticalText();
 
@@ -513,38 +471,38 @@ public class CircuitManager : MonoBehaviour
             { "GND_24V", new Vector2(246f, 228f) },
             { "5VDC", new Vector2(396f, 228f) },
             { "GND_5V", new Vector2(523f, 228f) },
-            { "X4", new Vector2(137f, 410.5f) },
-            { "X3", new Vector2(137f, 473.5f) },
-            { "X2", new Vector2(137f, 537.5f) },
-            { "X1", new Vector2(137f, 600.5f) },
-            { "X0", new Vector2(137f, 665.5f) },
-            { "SS", new Vector2(137f, 730.5f) },
+            { "X4", new Vector2(137f, 412f) },
+            { "X3", new Vector2(137f, 478.5f) },
+            { "X2", new Vector2(137f, 544.5f) },
+            { "X1", new Vector2(137f, 608f) },
+            { "X0", new Vector2(137f, 672f) },
+            { "SS", new Vector2(137f, 734.5f) },
             { "Y4", new Vector2(409f, 418.5f) },
             { "Y3", new Vector2(409f, 486f) },
             { "Y2", new Vector2(408.5f, 554f) },
-            { "Y1", new Vector2(408.65f, 624.13f) },
-            { "Y0", new Vector2(408.51f, 689.15f) },
+            { "Y1", new Vector2(409f, 625f) },
+            { "Y0", new Vector2(408.5f, 698.5f) },
             { "+V4", new Vector2(537.5f, 427f) },
             { "+V3", new Vector2(537.5f, 502f) },
             { "+V2", new Vector2(537.5f, 578.5f) },
-            { "+V1", new Vector2(539.2f, 656.6f) },
-            { "+V0", new Vector2(538.6f, 731.8f) },
+            { "+V1", new Vector2(537f, 654.5f) },
+            { "+V0", new Vector2(538f, 733f) },
             { "Pin11", new Vector2(678f, 338f) },
             { "Pin12", new Vector2(678f, 400f) },
             { "Pin9", new Vector2(678f, 460f) },
             { "Pin10", new Vector2(678f, 524.5f) },
             { "Pin15", new Vector2(678f, 611f) },
             { "Pin16", new Vector2(678f, 672f) },
-            { "Pin13", new Vector2(678.85f, 724.9f) },
-            { "Pin14", new Vector2(678.75f, 782.2f) },
+            { "Pin13", new Vector2(678f, 729f) },
+            { "Pin14", new Vector2(678f, 785.5f) },
             { "oA", new Vector2(863.5f, 377f) },
             { "oB", new Vector2(865.5f, 458.5f) },
             { "oC", new Vector2(865.5f, 535f) },
-            { "Motor_A", new Vector2(1071.3f, 562.1f) },
-            { "Motor_B", new Vector2(1070.5f, 619.5f) },
-            { "Motor_C", new Vector2(1071f, 676.7f) },
-            { "Enc_A", new Vector2(1130f, 802f) },
-            { "Enc_B", new Vector2(1130.5f, 885.5f) }
+            { "Motor_A", new Vector2(1088f, 560f) },
+            { "Motor_B", new Vector2(1088f, 621f) },
+            { "Motor_C", new Vector2(1087.5f, 681.5f) },
+            { "Enc_A", new Vector2(1128f, 805.5f) },
+            { "Enc_B", new Vector2(1128f, 884f) }
         };
 
         foreach (SocketPoint socket in FindObjectsByType<SocketPoint>(FindObjectsInactive.Include, FindObjectsSortMode.None))
@@ -555,8 +513,10 @@ public class CircuitManager : MonoBehaviour
             SavedSocketPose socketPose = GetOrCreateSocketPose(socket);
             float horizontal = pixel.x / boardTexture.width - 0.5f;
             float vertical = 0.5f - pixel.y / boardTexture.height;
-            socket.transform.position = surface.transform.TransformPoint(
-                new Vector3(horizontal, vertical, 0f)) + surfaceNormal * 0.01f;
+            socket.transform.position = layoutCenter +
+                right * (horizontal * width) +
+                up * (vertical * height) +
+                surfaceNormal * 0.01f;
             socket.transform.rotation = surface.transform.rotation;
             socketPose.WiringPosition = socket.transform.position;
             socketPose.WiringRotation = socket.transform.rotation;
@@ -624,7 +584,7 @@ public class CircuitManager : MonoBehaviour
         float height = ProjectedBoundsSize(bounds, up);
         Dictionary<string, Vector2> normalizedPositions = new Dictionary<string, Vector2>
         {
-            { "X2", new Vector2(137f / 1448f - 0.5f, 0.5f - 537.5f / 1086f) },
+            { "X2", new Vector2(137f / 1448f - 0.5f, 0.5f - 544.5f / 1086f) },
             { "Y2", new Vector2(408.5f / 1448f - 0.5f, 0.5f - 554f / 1086f) },
             { "Y3", new Vector2(409f / 1448f - 0.5f, 0.5f - 486f / 1086f) },
             { "Y4", new Vector2(409f / 1448f - 0.5f, 0.5f - 418.5f / 1086f) },
@@ -702,20 +662,10 @@ public class CircuitManager : MonoBehaviour
             Vector3 authoredPosition = sceneAuthoredWiringBoard.wiringPositions[i];
             float normalizedX = Vector3.Dot(authoredPosition - oldCenter, right) / oldWidth;
             float normalizedY = Vector3.Dot(authoredPosition - oldCenter, up) / oldHeight;
-            bool hasExactMotorPixel = false;
-            if (texture != null && texture.width > 0 && texture.height > 0 &&
-                TryGetScreenCalibratedSocketPixel(socket.socketID, out Vector2 calibratedPixel))
-            {
-                normalizedX = calibratedPixel.x / texture.width - 0.5f;
-                normalizedY = 0.5f - calibratedPixel.y / texture.height;
-                hasExactMotorPixel = true;
-            }
-            Vector3 fittedPosition = hasExactMotorPixel
-                ? surface.TransformPoint(new Vector3(normalizedX, normalizedY, 0f)) + normal * 0.01f
-                : newCenter +
-                  right * (normalizedX * newWidth) +
-                  up * (normalizedY * newHeight) +
-                  normal * 0.01f;
+            Vector3 fittedPosition = newCenter +
+                right * (normalizedX * newWidth) +
+                up * (normalizedY * newHeight) +
+                normal * 0.01f;
             sceneAuthoredWiringBoard.wiringPositions[i] = fittedPosition;
             socket.transform.SetPositionAndRotation(fittedPosition, surface.rotation);
 
@@ -728,9 +678,6 @@ public class CircuitManager : MonoBehaviour
             if (jack == null)
                 continue;
             jack.position = fittedPosition;
-            jack.rotation = Quaternion.LookRotation(
-                (mainCamera.transform.position - fittedPosition).normalized,
-                mainCamera.transform.up);
             if (TryGetRendererBounds(jack.gameObject, out Bounds jackBounds))
             {
                 float currentDiameter = Mathf.Max(
@@ -743,8 +690,6 @@ public class CircuitManager : MonoBehaviour
                 if (currentDiameter > 0.000001f && targetDiameter > 0f)
                     jack.localScale *= targetDiameter / currentDiameter;
             }
-
-            CenterJackVisual(jack, fittedPosition, mainCamera);
         }
     }
 
@@ -779,11 +724,9 @@ public class CircuitManager : MonoBehaviour
             GameObject visual = Instantiate(jackPrefab, newSocketVisualRoot.transform, false);
             visual.name = $"Jack_{socket.socketID}_{colorName}";
             visual.transform.position = socket.transform.position;
-            // Point local +Z at the perspective camera so the jack's depth
-            // remains concentric instead of projecting sideways.
-            visual.transform.rotation = Quaternion.LookRotation(
-                (mainCamera.transform.position - socket.transform.position).normalized,
-                mainCamera.transform.up);
+            // The supplied jack faces local +Z. The board Quad faces the camera
+            // on local -Z, so turn the jack around and point its opening forward.
+            visual.transform.rotation = mainCamera.transform.rotation * Quaternion.Euler(0f, 180f, 0f);
             visual.transform.localScale = Vector3.one;
 
             if (TryGetRendererBounds(visual, out Bounds bounds))
@@ -798,12 +741,6 @@ public class CircuitManager : MonoBehaviour
                 if (currentDiameter > 0.000001f && targetDiameter > 0f)
                     visual.transform.localScale *= targetDiameter / currentDiameter;
             }
-
-
-            CenterJackVisual(
-                visual.transform,
-                socket.transform.position,
-                mainCamera);
 
             foreach (Renderer renderer in visual.GetComponentsInChildren<Renderer>(true))
             {
@@ -867,204 +804,6 @@ public class CircuitManager : MonoBehaviour
         return Vector3.Distance(center, edge);
     }
 
-    private void CreateMotorSocketLabels(Camera camera)
-    {
-        if (camera == null || newSocketVisualRoot == null)
-            return;
-
-        if (motorSocketLabelRoot != null)
-            Destroy(motorSocketLabelRoot);
-
-        motorSocketLabels.Clear();
-        motorSocketLabelRoot = new GameObject(
-            "MotorSocketLabels",
-            typeof(RectTransform),
-            typeof(Canvas),
-            typeof(CanvasScaler));
-        motorSocketLabelRoot.transform.SetParent(transform, false);
-
-        Canvas canvas = motorSocketLabelRoot.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 4700;
-
-        CanvasScaler scaler = motorSocketLabelRoot.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-        scaler.matchWidthOrHeight = 0.5f;
-
-        string[] socketIds = { "Motor_A", "Motor_B", "Motor_C" };
-        foreach (string socketId in socketIds)
-        {
-            SocketPoint socket = FindObjectsByType<SocketPoint>(
-                    FindObjectsInactive.Include,
-                    FindObjectsSortMode.None)
-                .FirstOrDefault(candidate =>
-                    candidate != null &&
-                    string.Equals(candidate.socketID, socketId, StringComparison.OrdinalIgnoreCase));
-            if (socket == null)
-                continue;
-
-            GameObject labelBackgroundObject = new GameObject(
-                "Label_" + socketId,
-                typeof(RectTransform),
-                typeof(CanvasRenderer),
-                typeof(Image));
-            labelBackgroundObject.transform.SetParent(motorSocketLabelRoot.transform, false);
-
-            RectTransform backgroundRect = labelBackgroundObject.GetComponent<RectTransform>();
-            backgroundRect.anchorMin = new Vector2(0.5f, 0.5f);
-            backgroundRect.anchorMax = new Vector2(0.5f, 0.5f);
-            backgroundRect.pivot = new Vector2(0f, 0.5f);
-            backgroundRect.sizeDelta = new Vector2(84f, 25f);
-
-            Image background = labelBackgroundObject.GetComponent<Image>();
-            background.color = new Color32(255, 255, 255, 248);
-            background.sprite = GetSocketLabelBackgroundSprite();
-            background.type = Image.Type.Sliced;
-            background.raycastTarget = false;
-
-            GameObject labelObject = new GameObject(
-                "Text",
-                typeof(RectTransform),
-                typeof(CanvasRenderer),
-                typeof(TextMeshProUGUI));
-            labelObject.transform.SetParent(labelBackgroundObject.transform, false);
-            TextMeshProUGUI label = labelObject.GetComponent<TextMeshProUGUI>();
-            label.text = socketId;
-            label.fontSize = 16f;
-            label.fontStyle = FontStyles.Bold;
-            label.fontWeight = FontWeight.Black;
-            label.alignment = TextAlignmentOptions.Center;
-            label.enableWordWrapping = false;
-            label.overflowMode = TextOverflowModes.Overflow;
-            label.color = GetMotorSocketLabelColor(socket.acceptColor);
-            label.outlineColor = new Color32(255, 255, 255, 210);
-            label.outlineWidth = 0.14f;
-            label.margin = Vector4.zero;
-            label.raycastTarget = false;
-
-            Vector2 preferredTextSize = label.GetPreferredValues(label.text);
-            backgroundRect.sizeDelta = new Vector2(
-                Mathf.Ceil(preferredTextSize.x) + 10f,
-                Mathf.Ceil(preferredTextSize.y) + 4f);
-
-            RectTransform textRect = label.rectTransform;
-            StretchRect(textRect);
-            motorSocketLabels.Add(new MotorSocketLabelBinding
-            {
-                Socket = socket,
-                Rect = backgroundRect,
-                ScreenOffset = new Vector2(14f, 0f)
-            });
-        }
-
-        SocketPoint ground5VSocket = FindObjectsByType<SocketPoint>(
-                FindObjectsInactive.Include,
-                FindObjectsSortMode.None)
-            .FirstOrDefault(candidate =>
-                candidate != null &&
-                string.Equals(candidate.socketID, "GND_5V", StringComparison.OrdinalIgnoreCase));
-        if (ground5VSocket != null)
-        {
-            GameObject labelObject = new GameObject(
-                "Label_GND_5V",
-                typeof(RectTransform),
-                typeof(CanvasRenderer),
-                typeof(TextMeshProUGUI));
-            labelObject.transform.SetParent(motorSocketLabelRoot.transform, false);
-
-            TextMeshProUGUI label = labelObject.GetComponent<TextMeshProUGUI>();
-            label.text = "GND_5V";
-            // Match the large red "5VDC" heading baked into the board artwork.
-            label.fontSize = 24f;
-            label.fontStyle = FontStyles.Bold;
-            label.fontWeight = FontWeight.Black;
-            label.alignment = TextAlignmentOptions.MidlineLeft;
-            label.enableWordWrapping = false;
-            label.overflowMode = TextOverflowModes.Overflow;
-            label.color = Color.black;
-            label.outlineColor = new Color32(255, 255, 255, 220);
-            label.outlineWidth = 0.1f;
-            label.raycastTarget = false;
-
-            RectTransform rect = label.rectTransform;
-            rect.anchorMin = new Vector2(0.5f, 0.5f);
-            rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.pivot = new Vector2(0f, 0.5f);
-            rect.sizeDelta = new Vector2(150f, 34f);
-            motorSocketLabels.Add(new MotorSocketLabelBinding
-            {
-                Socket = ground5VSocket,
-                Rect = rect,
-                ScreenOffset = new Vector2(19f, 24f)
-            });
-        }
-
-        UpdateMotorSocketLabelPositions();
-    }
-
-    private static Color GetMotorSocketLabelColor(WireColor wireColor)
-    {
-        switch (wireColor)
-        {
-            case WireColor.Red:
-                return new Color(1f, 0.018f, 0.035f, 1f);
-            case WireColor.Yellow:
-                return new Color32(180, 83, 9, 255);
-            case WireColor.Black:
-                return new Color(0.075f, 0.085f, 0.11f, 1f);
-            case WireColor.Green:
-                return new Color(0.015f, 0.9f, 0.12f, 1f);
-            case WireColor.Blue:
-                return new Color(0.015f, 0.38f, 1f, 1f);
-            default:
-                return new Color32(24, 52, 94, 255);
-        }
-    }
-
-    private void UpdateMotorSocketLabelPositions()
-    {
-        if (motorSocketLabelRoot == null)
-            return;
-
-        bool boardVisible = newSocketVisualRoot != null &&
-            newSocketVisualRoot.activeInHierarchy &&
-            (newBoardSurface == null || newBoardSurface.activeInHierarchy);
-        if (motorSocketLabelRoot.activeSelf != boardVisible)
-            motorSocketLabelRoot.SetActive(boardVisible);
-        if (!boardVisible)
-            return;
-
-        Camera camera = Camera.main;
-        RectTransform canvasRect = motorSocketLabelRoot.transform as RectTransform;
-        if (camera == null || canvasRect == null)
-            return;
-
-        foreach (MotorSocketLabelBinding binding in motorSocketLabels)
-        {
-            if (binding.Socket == null || binding.Rect == null)
-                continue;
-
-            Vector3 screen = camera.WorldToScreenPoint(binding.Socket.transform.position);
-            if (screen.z <= camera.nearClipPlane)
-            {
-                binding.Rect.gameObject.SetActive(false);
-                continue;
-            }
-
-            binding.Rect.gameObject.SetActive(true);
-            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
-                    canvasRect,
-                    screen,
-                    null,
-                    out Vector2 canvasPoint))
-            {
-                binding.Rect.anchoredPosition = canvasPoint + binding.ScreenOffset;
-            }
-        }
-    }
-
     private static bool TryGetRendererBounds(GameObject root, out Bounds bounds)
     {
         Renderer[] renderers = root.GetComponentsInChildren<Renderer>(true);
@@ -1074,87 +813,10 @@ public class CircuitManager : MonoBehaviour
             return false;
         }
 
-        bounds = default;
-        bool initialized = false;
-        foreach (Renderer renderer in renderers)
-        {
-            Bounds local = renderer.localBounds;
-            for (int x = -1; x <= 1; x += 2)
-            for (int y = -1; y <= 1; y += 2)
-            for (int z = -1; z <= 1; z += 2)
-            {
-                Vector3 corner = local.center + Vector3.Scale(
-                    local.extents,
-                    new Vector3(x, y, z));
-                Vector3 worldCorner = renderer.transform.TransformPoint(corner);
-                if (!initialized)
-                {
-                    bounds = new Bounds(worldCorner, Vector3.zero);
-                    initialized = true;
-                }
-                else
-                {
-                    bounds.Encapsulate(worldCorner);
-                }
-            }
-        }
-
-        return initialized;
-    }
-
-    private static void CenterJackVisual(
-        Transform jack,
-        Vector3 socketPosition,
-        Camera camera)
-    {
-        if (jack == null || camera == null ||
-            !TryGetRendererBounds(jack.gameObject, out Bounds bounds))
-            return;
-
-        Vector3 socketScreen = camera.WorldToScreenPoint(socketPosition);
-        Vector3 visualScreen = camera.WorldToScreenPoint(bounds.center);
-        Vector3 alignedCenter = camera.ScreenToWorldPoint(
-            new Vector3(socketScreen.x, socketScreen.y, visualScreen.z));
-        jack.position += alignedCenter - bounds.center;
-    }
-
-    private static bool TryGetScreenCalibratedSocketPixel(string socketId, out Vector2 pixel)
-    {
-        switch (socketId)
-        {
-            // Screen-calibrated coordinates for the angled perspective board.
-            case "24VDC": pixel = new Vector2(121.86f, 234.59f); return true;
-            case "GND_24V": pixel = new Vector2(249.03f, 234.59f); return true;
-            case "5VDC": pixel = new Vector2(395.73f, 234.59f); return true;
-            case "GND_5V": pixel = new Vector2(520.04f, 234.59f); return true;
-            case "X4": pixel = new Vector2(142.39f, 413.17f); return true;
-            case "X3": pixel = new Vector2(142.43f, 474.81f); return true;
-            case "X2": pixel = new Vector2(142.32f, 537.44f); return true;
-            case "X1": pixel = new Vector2(142.36f, 599.08f); return true;
-            case "X0": pixel = new Vector2(142.38f, 662.69f); return true;
-            case "SS": pixel = new Vector2(142.40f, 726.29f); return true;
-            case "Pin11": pixel = new Vector2(671.75f, 342.22f); return true;
-            case "Pin12": pixel = new Vector2(671.69f, 402.89f); return true;
-            case "Pin9": pixel = new Vector2(671.77f, 461.60f); return true;
-            case "Pin10": pixel = new Vector2(671.79f, 524.72f); return true;
-            case "Pin15": pixel = new Vector2(671.74f, 609.36f); return true;
-            case "Pin16": pixel = new Vector2(671.79f, 669.05f); return true;
-            case "Pin13": pixel = new Vector2(672.61f, 720.81f); return true;
-            case "Pin14": pixel = new Vector2(672.50f, 776.88f); return true;
-            case "+V1": pixel = new Vector2(535.87f, 653.98f); return true;
-            case "+V0": pixel = new Vector2(535.25f, 727.56f); return true;
-            case "Y1": pixel = new Vector2(408.20f, 622.20f); return true;
-            case "Y0": pixel = new Vector2(408.02f, 685.83f); return true;
-            case "Motor_A": pixel = new Vector2(1071.3f, 562.1f); return true;
-            case "Motor_B": pixel = new Vector2(1070.5f, 619.5f); return true;
-            case "Motor_C": pixel = new Vector2(1071f, 676.7f); return true;
-            case "oA": pixel = new Vector2(853.18f, 380.39f); return true;
-            case "oB": pixel = new Vector2(855.26f, 460.13f); return true;
-            case "oC": pixel = new Vector2(855.23f, 534.99f); return true;
-            case "Enc_A": pixel = new Vector2(1114.05f, 796.25f); return true;
-            case "Enc_B": pixel = new Vector2(1114.45f, 877.96f); return true;
-            default: pixel = default; return false;
-        }
+        bounds = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++)
+            bounds.Encapsulate(renderers[i].bounds);
+        return true;
     }
 
     private bool TryFitBoardInsideModelPanel(
@@ -1696,8 +1358,10 @@ public class CircuitManager : MonoBehaviour
             foreach (WireBody wire in GetStepWires(stepRoot))
             {
                 int wireNumber = GetWireNumber(wire);
-                // Build each connected cable from its live socket anchors so
-                // both ends and its length follow the replacement board.
+                // The imported right-angle cable prefabs contain fixed geometry
+                // authored for the old board. Build each connected cable from
+                // its live socket anchors so both ends and its length follow the
+                // replacement board exactly.
                 CreateProceduralWireInstance(wireNumber, wire, modelRoot);
             }
         }
@@ -1788,11 +1452,11 @@ public class CircuitManager : MonoBehaviour
     {
         switch (wire != null ? wire.wireColor : WireColor.Any)
         {
-            case WireColor.Red: return new Color(1f, 0.018f, 0.035f, 1f);
-            case WireColor.Black: return new Color(0.075f, 0.085f, 0.11f, 1f);
-            case WireColor.Yellow: return new Color(1f, 0.84f, 0.015f, 1f);
-            case WireColor.Green: return new Color(0.015f, 0.9f, 0.12f, 1f);
-            case WireColor.Blue: return new Color(0.015f, 0.38f, 1f, 1f);
+            case WireColor.Red: return new Color(0.82f, 0.025f, 0.035f, 1f);
+            case WireColor.Black: return new Color(0.035f, 0.04f, 0.05f, 1f);
+            case WireColor.Yellow: return new Color(1f, 0.72f, 0.02f, 1f);
+            case WireColor.Green: return new Color(0.02f, 0.55f, 0.14f, 1f);
+            case WireColor.Blue: return new Color(0.05f, 0.25f, 0.85f, 1f);
             default: return Color.white;
         }
     }

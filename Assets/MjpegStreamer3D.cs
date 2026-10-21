@@ -4,8 +4,9 @@ using UnityEngine.Networking;
 
 public class MjpegStreamer3D : MonoBehaviour
 {
+    private const float MinimumUpdateInterval = 0.2f;
     private const string DefaultStreamUrl =
-        "http://103.238.69.131:8080/cam/snapshot.jpg";
+        "http://103.238.69.131:8080/cam1/snapshot.jpg";
 
     [Header("Cấu hình kết nối camera")]
     public string streamUrl = DefaultStreamUrl;
@@ -13,7 +14,13 @@ public class MjpegStreamer3D : MonoBehaviour
     [Header("Tốc độ làm mới (giây)")]
     public float updateInterval = 0.2f;
 
+    [Header("Khôi phục khi camera chậm")]
+    [Min(2)] public int requestTimeoutSeconds = 4;
+    [Min(0.2f)] public float retryDelay = 0.5f;
+
     private Renderer screenRenderer;
+    private Material screenMaterial;
+    private Texture2D currentTexture;
 
     void Start()
     {
@@ -37,6 +44,7 @@ public class MjpegStreamer3D : MonoBehaviour
             return;
         }
 
+        screenMaterial = screenRenderer.material;
         StartCoroutine(GetStream());
     }
 
@@ -57,31 +65,43 @@ public class MjpegStreamer3D : MonoBehaviour
             using (UnityWebRequest uwr = UnityWebRequestTexture.GetTexture(requestUrl))
             {
                 uwr.SetRequestHeader("ngrok-skip-browser-warning", "true");
+                // Không để một snapshot lỗi giữ coroutine vô thời hạn.
+                uwr.timeout = Mathf.Max(2, requestTimeoutSeconds);
                 yield return uwr.SendWebRequest();
 
                 if (uwr.result != UnityWebRequest.Result.Success)
                 {
-                    Debug.Log("<color=red>Cam Error:</color> " + uwr.error);
-                    yield return new WaitForSeconds(2.0f); // Lỗi thì đợi 2s mới thử lại
+                    Debug.LogWarning("<color=orange>Cam retry:</color> " + uwr.error);
+                    yield return new WaitForSecondsRealtime(Mathf.Max(0.2f, retryDelay));
+                    continue;
                 }
                 else
                 {
-                    // 1. Lấy Texture mới về
                     Texture2D newTexture = DownloadHandlerTexture.GetContent(uwr);
-
-                    // 2. Xóa Texture cũ trong bộ nhớ để tránh tràn RAM (Rất quan trọng!)
-                    if (screenRenderer.material.mainTexture != null)
+                    if (newTexture != null)
                     {
-                        Destroy(screenRenderer.material.mainTexture);
-                    }
+                        Texture2D oldTexture = currentTexture;
+                        currentTexture = newTexture;
+                        screenMaterial.mainTexture = currentTexture;
 
-                    // 3. Dán Texture mới lên vật thể 3D
-                    screenRenderer.material.mainTexture = newTexture;
+                        if (oldTexture != null && oldTexture != currentTexture)
+                        {
+                            Destroy(oldTexture);
+                        }
+                    }
                 }
             }
 
-            // Đợi một khoảng thời gian trước khi lấy khung hình tiếp theo
-            yield return new WaitForSeconds(updateInterval);
+            // Camera nguồn khoảng 5 FPS; gọi nhanh hơn chỉ làm dồn request và gây đơ.
+            yield return new WaitForSecondsRealtime(
+                Mathf.Max(MinimumUpdateInterval, updateInterval)
+            );
         }
+    }
+
+    void OnDestroy()
+    {
+        if (currentTexture != null) Destroy(currentTexture);
+        if (screenMaterial != null) Destroy(screenMaterial);
     }
 }

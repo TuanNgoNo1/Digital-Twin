@@ -472,22 +472,28 @@ public static class PageTwoSceneSetup
 
     private static void AssignWireAssets(SerializedObject controller)
     {
-        controller.FindProperty("boardPreviewMaterial").objectReferenceValue =
-            AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/NewServoWiringBoard_2D.mat");
-        AssignGameObjectArray(controller.FindProperty("demoWirePrefabs"), new[]
+        controller.FindProperty("jack35Prefab").objectReferenceValue =
+            AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Jack 3.5mm.fbx");
+        AssignMaterialArray(controller.FindProperty("wireMaterials"), new[]
         {
-            "Assets/3D_Thay_Tien_Wires/Wires 3/Wire_Head_Red(oB-Motor_B).obj",
-            "Assets/3D_Thay_Tien_Wires/Wires 3/Wire_Head_Yellow(oC-Motor_C).obj",
-            "Assets/3D_Thay_Tien_Wires/Wires 3/Wire_Head_Black(oA-Motor_A).obj"
+            "Assets/Materials/Red_wire.mat",
+            "Assets/Materials/Yellow_wire.mat",
+            "Assets/Materials/Black_wire.mat"
+        });
+        AssignMaterialArray(controller.FindProperty("jackBodyMaterials"), new[]
+        {
+            "Assets/Materials/WirePlugOverlay/WirePlugOverlay_Red.mat",
+            "Assets/Materials/WirePlugOverlay/WirePlugOverlay_Yellow.mat",
+            "Assets/Materials/WirePlugOverlay/WirePlugOverlay_Black.mat"
         });
     }
 
-    private static void AssignGameObjectArray(SerializedProperty property, string[] paths)
+    private static void AssignMaterialArray(SerializedProperty property, string[] paths)
     {
         property.arraySize = paths.Length;
         for (int i = 0; i < paths.Length; i++)
         {
-            property.GetArrayElementAtIndex(i).objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(paths[i]);
+            property.GetArrayElementAtIndex(i).objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>(paths[i]);
         }
     }
 

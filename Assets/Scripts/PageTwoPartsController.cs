@@ -1,6 +1,5 @@
 using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -30,7 +29,7 @@ public class PageTwoPartsController : MonoBehaviour
         new PartEntry("Encoder", "rotor_encoder"),
         new PartEntry("Aptomat", "Switch"),
         new PartEntry("Dây cắm", "Page2DemoWires"),
-        new PartEntry("Bảng cắm dây", "BlueServoBoardOverlay")
+        new PartEntry("Bảng cắm dây", "Board")
     };
 
     private readonly string[] partDescriptions =
@@ -56,12 +55,10 @@ public class PageTwoPartsController : MonoBehaviour
     [SerializeField] private Button listButton;
     [SerializeField] private Button[] partButtons;
 
-    [Header("Preview model assets")]
-    [SerializeField] private Material boardPreviewMaterial;
-    [SerializeField] private GameObject[] demoWirePrefabs;
-    [SerializeField, HideInInspector] private GameObject jack35Prefab;
-    [SerializeField, HideInInspector] private Material[] wireMaterials;
-    [SerializeField, HideInInspector] private Material[] jackBodyMaterials;
+    [Header("Existing wire assets")]
+    [SerializeField] private GameObject jack35Prefab;
+    [SerializeField] private Material[] wireMaterials;
+    [SerializeField] private Material[] jackBodyMaterials;
 
     private RectTransform selectedLabelRect;
     private RectTransform descriptionRect;
@@ -89,15 +86,12 @@ public class PageTwoPartsController : MonoBehaviour
     private Bounds fullModelBounds;
     private Coroutine transition;
     private Vector3 cameraStartPosition;
-    private Quaternion cameraStartRotation;
     private float cameraStartSize;
     private Vector3 cameraTargetPosition;
-    private Quaternion cameraTargetRotation;
     private float cameraTargetSize;
     private readonly Quaternion previewRotation = Quaternion.Euler(8f, -12f, 0f);
     private readonly List<GameObject> highlightObjects = new List<GameObject>();
     private readonly List<Material> runtimeWireMaterials = new List<Material>();
-    private Transform blueBoardOverlay;
     private Material highlightMaterial;
     private Vector3 orbitCenter;
     private Vector3 targetOrbitCenter;
@@ -132,7 +126,6 @@ public class PageTwoPartsController : MonoBehaviour
         }
 
         modelRoot.SetParent(null, true);
-        CreateBlueBoardOverlay();
         CreateDemoWires();
         fullModelBounds = CalculateBounds(new[] { modelRoot });
         CreatePreviewCamera();
@@ -196,6 +189,7 @@ public class PageTwoPartsController : MonoBehaviour
             }
         }
         runtimeWireMaterials.Clear();
+
     }
 
     private void ResolveInterfaceReferences()
@@ -453,7 +447,7 @@ public class PageTwoPartsController : MonoBehaviour
         {
             ClearHighlight();
         }
-        SetCameraTarget(targetBounds, GetDetailPadding(index));
+        SetCameraTarget(targetBounds, 1.45f);
 
         if (transition != null)
         {
@@ -691,7 +685,6 @@ public class PageTwoPartsController : MonoBehaviour
             elapsed += Time.unscaledDeltaTime;
             float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / animationDuration));
             previewCamera.transform.position = Vector3.Lerp(cameraStartPosition, cameraTargetPosition, t);
-            previewCamera.transform.rotation = Quaternion.Slerp(cameraStartRotation, cameraTargetRotation, t);
             previewCamera.orthographicSize = Mathf.Lerp(cameraStartSize, cameraTargetSize, t);
             yield return null;
         }
@@ -868,12 +861,10 @@ public class PageTwoPartsController : MonoBehaviour
     {
         activeViewBounds = bounds;
         cameraStartPosition = previewCamera.transform.position;
-        cameraStartRotation = previewCamera.transform.rotation;
         cameraStartSize = previewCamera.orthographicSize;
         orbitYaw = -12f;
         orbitPitch = 8f;
         cameraTargetPosition = CalculateCameraPosition(bounds, padding);
-        cameraTargetRotation = Quaternion.LookRotation(bounds.center - cameraTargetPosition, Vector3.up);
         cameraTargetSize = cameraStartSize;
         targetOrbitCenter = bounds.center;
         targetOrbitDistance = Vector3.Distance(cameraTargetPosition, targetOrbitCenter);
@@ -898,16 +889,6 @@ public class PageTwoPartsController : MonoBehaviour
         return Mathf.Max(distance, 0.1f);
     }
 
-    private static float GetDetailPadding(int partIndex)
-    {
-        // Cụm dây và mặt bảng phẳng cần khung hình sát hơn các model có chiều sâu.
-        if (partIndex == 5)
-            return 1.22f;
-        if (partIndex == 6)
-            return 1.12f;
-        return 1.45f;
-    }
-
     private void HandleResolutionChange()
     {
         if (previewCamera == null || Screen.width == lastScreenWidth && Screen.height == lastScreenHeight)
@@ -917,9 +898,7 @@ public class PageTwoPartsController : MonoBehaviour
         lastScreenWidth = Screen.width;
         lastScreenHeight = Screen.height;
         orbitCenter = activeViewBounds.center;
-        orbitDistance = CalculateCameraDistance(
-            activeViewBounds,
-            isShowingDetails ? GetDetailPadding(selectedPartIndex) : 1.18f);
+        orbitDistance = CalculateCameraDistance(activeViewBounds, isShowingDetails ? 1.45f : 1.18f);
         UpdateOrbitCamera();
         UpdateClipPlanes(activeViewBounds, previewCamera.transform.position);
     }
@@ -1054,119 +1033,7 @@ public class PageTwoPartsController : MonoBehaviour
         return result;
     }
 
-    private void CreateBlueBoardOverlay()
-    {
-        if (modelRoot == null || boardPreviewMaterial == null)
-        {
-            Debug.LogWarning("[PageTwoPartsController] Chua gan material bang noi day mau xanh.");
-            return;
-        }
-
-        Transform board = modelRoot.GetComponentsInChildren<Transform>(true)
-            .FirstOrDefault(candidate => string.Equals(
-                candidate.name,
-                "Board",
-                System.StringComparison.OrdinalIgnoreCase));
-        if (board == null)
-        {
-            Debug.LogWarning("[PageTwoPartsController] Khong tim thay Board de thay giao dien mau xanh.");
-            return;
-        }
-
-        GameObject overlay = GameObject.CreatePrimitive(PrimitiveType.Quad);
-        overlay.name = "BlueServoBoardOverlay";
-        overlay.transform.SetParent(modelRoot, false);
-        // Mặt bảng mới nằm trước cụm linh kiện cũ nhưng vẫn sau các thiết bị trên bàn.
-        overlay.transform.localPosition = new Vector3(0f, 0.075f, 0.20f);
-        overlay.transform.localRotation = Quaternion.identity;
-        overlay.transform.localScale = new Vector3(0.46f, 0.345f, 1f);
-        Destroy(overlay.GetComponent<Collider>());
-
-        MeshRenderer renderer = overlay.GetComponent<MeshRenderer>();
-        renderer.sharedMaterial = boardPreviewMaterial;
-        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        renderer.receiveShadows = false;
-        blueBoardOverlay = overlay.transform;
-    }
-
     private void CreateDemoWires()
-    {
-        if (demoWirePrefabs == null || demoWirePrefabs.Length < 3)
-        {
-            Debug.LogWarning("[PageTwoPartsController] Chua gan du ba model Wires 3, dung day du phong.");
-            CreateLegacyDemoWires();
-            return;
-        }
-
-        Bounds modelBounds = CalculateBounds(new[] { modelRoot });
-        GameObject group = new GameObject("Page2DemoWires");
-        group.transform.SetParent(modelRoot, false);
-        group.transform.localPosition = Vector3.zero;
-        group.transform.localRotation = Quaternion.identity;
-        group.transform.localScale = Vector3.one;
-
-        float targetHeight = Mathf.Max(modelBounds.size.y * 0.29f, 0.12f);
-        float horizontalGap = Mathf.Max(modelBounds.size.x * 0.045f, 0.025f);
-        float wireSpacing = Mathf.Max(modelBounds.size.x * 0.035f, 0.022f);
-        float wireWidth = Mathf.Max(modelBounds.size.x * 0.008f, 0.004f);
-        float centerY = modelBounds.center.y + modelBounds.size.y * 0.055f;
-        float z = modelBounds.center.z;
-        for (int i = 0; i < 3; i++)
-        {
-            GameObject prefab = demoWirePrefabs[i];
-            if (prefab == null)
-                continue;
-
-            Renderer sourceRenderer = prefab.GetComponentInChildren<Renderer>(true);
-            GameObject wire = new GameObject("DemoWire_" + (i + 1) + "_" + prefab.name, typeof(LineRenderer));
-            wire.transform.SetParent(group.transform, false);
-            LineRenderer line = wire.GetComponent<LineRenderer>();
-            line.useWorldSpace = true;
-            line.positionCount = 2;
-            line.startWidth = wireWidth;
-            line.endWidth = wireWidth;
-            line.numCapVertices = 12;
-            line.numCornerVertices = 0;
-            line.alignment = LineAlignment.View;
-            line.sharedMaterial = CreateStraightWireMaterial(sourceRenderer, i);
-            line.startColor = Color.white;
-            line.endColor = Color.white;
-
-            float x = modelBounds.max.x + horizontalGap + wireSpacing * i;
-            line.SetPosition(0, new Vector3(x, centerY + targetHeight * 0.5f, z));
-            line.SetPosition(1, new Vector3(x, centerY - targetHeight * 0.5f, z));
-        }
-    }
-
-    private Material CreateStraightWireMaterial(Renderer sourceRenderer, int colorIndex)
-    {
-        Color[] fallbackColors =
-        {
-            new Color(0.92f, 0.02f, 0.04f, 1f),
-            new Color(0.65f, 0.42f, 0.02f, 1f),
-            new Color(0.06f, 0.07f, 0.08f, 1f)
-        };
-        Color color = fallbackColors[Mathf.Clamp(colorIndex, 0, fallbackColors.Length - 1)];
-        Material source = sourceRenderer != null ? sourceRenderer.sharedMaterial : null;
-        if (source != null)
-        {
-            if (source.HasProperty("_BaseColor"))
-                color = source.GetColor("_BaseColor");
-            else if (source.HasProperty("_Color"))
-                color = source.GetColor("_Color");
-        }
-
-        Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
-        Material material = new Material(shader) { name = $"Page2StraightWire_{colorIndex}" };
-        if (material.HasProperty("_BaseColor"))
-            material.SetColor("_BaseColor", color);
-        if (material.HasProperty("_Color"))
-            material.SetColor("_Color", color);
-        runtimeWireMaterials.Add(material);
-        return material;
-    }
-
-    private void CreateLegacyDemoWires()
     {
         Bounds modelBounds = CalculateBounds(new[] { modelRoot });
         GameObject group = new GameObject("Page2DemoWires");

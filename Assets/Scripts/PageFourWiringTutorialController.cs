@@ -16,7 +16,6 @@ public class PageFourWiringTutorialController : MonoBehaviour
     [SerializeField] private RectTransform cursorObject;
     [SerializeField] private RawImage cursorImage;
     [SerializeField] private Texture handIconsTexture;
-    [SerializeField] private Material boardPreviewMaterial;
     [SerializeField] private GameObject connectedWirePrefab;
     [SerializeField] private GameObject jack35Prefab;
     [SerializeField] private Material wireMaterial;
@@ -53,8 +52,6 @@ public class PageFourWiringTutorialController : MonoBehaviour
     private Quaternion socketBRotation = Quaternion.identity;
     private GameObject visualRoot;
     private GameObject connectedWireInstance;
-    private Material tutorialWireMaterial;
-    private Transform blueBoardOverlay;
     private Bounds boardBounds;
     private int lastScreenWidth;
     private int lastScreenHeight;
@@ -72,8 +69,8 @@ public class PageFourWiringTutorialController : MonoBehaviour
 
         visualRoot = new GameObject("PageFourVisualRoot");
         modelRoot.SetParent(visualRoot.transform, true);
-        CreateBlueBoardOverlay();
-        boardBounds = blueBoardOverlay != null ? CalculateBounds(blueBoardOverlay) : CalculateBounds(modelRoot);
+        Transform board = FindDescendant(modelRoot, "Board");
+        boardBounds = board != null ? CalculateBounds(board) : CalculateBounds(modelRoot);
         CreatePreviewCamera(boardBounds);
         ResolveSocketTargets(boardBounds);
         CreateConnectedWirePreview();
@@ -148,10 +145,6 @@ public class PageFourWiringTutorialController : MonoBehaviour
         {
             previewTexture.Release();
             Destroy(previewTexture);
-        }
-        if (tutorialWireMaterial != null)
-        {
-            Destroy(tutorialWireMaterial);
         }
     }
 
@@ -410,31 +403,6 @@ public class PageFourWiringTutorialController : MonoBehaviour
         light.shadows = LightShadows.None;
     }
 
-    private void CreateBlueBoardOverlay()
-    {
-        Transform board = FindDescendant(modelRoot, "Board");
-        if (board == null || boardPreviewMaterial == null)
-        {
-            Debug.LogWarning("[PageFourWiringTutorial] Khong tim thay Board hoac material bang mau xanh.");
-            return;
-        }
-
-        GameObject overlay = GameObject.CreatePrimitive(PrimitiveType.Quad);
-        overlay.name = "BlueServoBoardOverlay";
-        overlay.transform.SetParent(modelRoot, false);
-        overlay.transform.localPosition = new Vector3(0f, 0.075f, 0.20f);
-        overlay.transform.localRotation = Quaternion.identity;
-        // Sát mép trong của khung để che trọn cụm linh kiện cũ trên bảng.
-        overlay.transform.localScale = new Vector3(0.47f, 0.3525f, 1f);
-        Destroy(overlay.GetComponent<Collider>());
-
-        MeshRenderer renderer = overlay.GetComponent<MeshRenderer>();
-        renderer.sharedMaterial = boardPreviewMaterial;
-        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        renderer.receiveShadows = false;
-        blueBoardOverlay = overlay.transform;
-    }
-
     private void FramePreviewCamera(Bounds bounds)
     {
         Quaternion rotation = Quaternion.identity;
@@ -445,8 +413,9 @@ public class PageFourWiringTutorialController : MonoBehaviour
             ? previewTexture.height
             : previewImage != null ? previewImage.rectTransform.rect.height : Screen.height * previewCamera.rect.height;
         float aspect = Mathf.Max(0.6f, previewWidth / Mathf.Max(1f, previewHeight));
-        float halfSize = Mathf.Max(bounds.extents.y, bounds.extents.x / aspect);
-        float distance = halfSize / Mathf.Tan(previewCamera.fieldOfView * 0.5f * Mathf.Deg2Rad) * 1.04f + bounds.extents.z;
+        // Chừa khoảng ngang bên phải cho dây nhưng vẫn giữ tâm camera tại tâm Board.
+        float halfSize = Mathf.Max(bounds.extents.y * 0.92f, bounds.size.x * 0.98f / aspect);
+        float distance = halfSize / Mathf.Tan(previewCamera.fieldOfView * 0.5f * Mathf.Deg2Rad) * 1.02f + bounds.extents.z;
         Vector3 direction = rotation * Vector3.forward;
         previewCamera.transform.position = bounds.center - direction * distance;
         previewCamera.transform.rotation = Quaternion.LookRotation(bounds.center - previewCamera.transform.position, Vector3.up);
@@ -499,13 +468,12 @@ public class PageFourWiringTutorialController : MonoBehaviour
             Mathf.Lerp(bounds.min.y, bounds.max.y, 0.82f),
             bounds.min.z - Mathf.Max(0.002f, bounds.size.z * 0.01f));
 
-        if (blueBoardOverlay != null)
+        if (modelRoot != null)
         {
-            // Tọa độ UV đo trực tiếp trên ảnh bảng mới: Y0 và Pin 11.
-            socketA = blueBoardOverlay.TransformPoint(new Vector3(0.2811f - 0.5f, 0.3674f - 0.5f, -0.006f));
-            socketB = blueBoardOverlay.TransformPoint(new Vector3(0.4688f - 0.5f, 0.6888f - 0.5f, -0.006f));
-            socketARotation = blueBoardOverlay.rotation;
-            socketBRotation = blueBoardOverlay.rotation;
+            socketA = modelRoot.TransformPoint(socketALocal);
+            socketB = modelRoot.TransformPoint(socketBLocal);
+            socketARotation = modelRoot.rotation;
+            socketBRotation = modelRoot.rotation;
             return;
         }
 
@@ -518,65 +486,19 @@ public class PageFourWiringTutorialController : MonoBehaviour
 
     private void CreateConnectedWirePreview()
     {
-        connectedWireInstance = new GameObject("TutorialConnectedWire", typeof(LineRenderer));
-        connectedWireInstance.transform.SetParent(modelRoot, false);
+        connectedWireInstance = Instantiate(connectedWirePrefab, modelRoot, false);
+        connectedWireInstance.name = "TutorialConnectedWire";
+        connectedWireInstance.transform.localPosition = Vector3.zero;
+        connectedWireInstance.transform.localRotation = Quaternion.identity;
+        connectedWireInstance.transform.localScale = Vector3.one;
         SetLayerRecursively(connectedWireInstance, WireOverlayLayer);
 
-        LineRenderer line = connectedWireInstance.GetComponent<LineRenderer>();
-        line.useWorldSpace = true;
-        line.positionCount = blueBoardOverlay != null ? 4 : 2;
-        line.startWidth = Mathf.Max(boardBounds.size.x * 0.006f, 0.004f);
-        line.endWidth = line.startWidth;
-        line.numCapVertices = 10;
-        line.numCornerVertices = 3;
-        line.alignment = LineAlignment.View;
-        line.textureMode = LineTextureMode.Stretch;
-        line.sortingOrder = 5000;
-        line.sharedMaterial = CreateTutorialWireMaterial();
-
-        if (blueBoardOverlay != null)
-        {
-            const float laneU = 0.405f;
-            Vector3 laneAtY0 = blueBoardOverlay.TransformPoint(
-                new Vector3(laneU - 0.5f, 0.3674f - 0.5f, -0.008f));
-            Vector3 laneAtPin11 = blueBoardOverlay.TransformPoint(
-                new Vector3(laneU - 0.5f, 0.6888f - 0.5f, -0.008f));
-            line.SetPosition(0, socketA);
-            line.SetPosition(1, laneAtY0);
-            line.SetPosition(2, laneAtPin11);
-            line.SetPosition(3, socketB);
-        }
-        else
-        {
-            line.SetPosition(0, socketA);
-            line.SetPosition(1, socketB);
-        }
+        foreach (Collider collider in connectedWireInstance.GetComponentsInChildren<Collider>(true))
+            collider.enabled = false;
+        foreach (Renderer renderer in connectedWireInstance.GetComponentsInChildren<Renderer>(true))
+            renderer.sortingOrder = 5000;
 
         connectedWireInstance.SetActive(false);
-    }
-
-    private Material CreateTutorialWireMaterial()
-    {
-        Color color = new Color(0.65f, 0.417f, 0f, 1f);
-        Renderer sourceRenderer = connectedWirePrefab != null
-            ? connectedWirePrefab.GetComponentInChildren<Renderer>(true)
-            : null;
-        Material source = sourceRenderer != null ? sourceRenderer.sharedMaterial : null;
-        if (source != null)
-        {
-            if (source.HasProperty("_BaseColor"))
-                color = source.GetColor("_BaseColor");
-            else if (source.HasProperty("_Color"))
-                color = source.GetColor("_Color");
-        }
-
-        Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
-        tutorialWireMaterial = new Material(shader) { name = "PageFourTutorialWire" };
-        if (tutorialWireMaterial.HasProperty("_BaseColor"))
-            tutorialWireMaterial.SetColor("_BaseColor", color);
-        if (tutorialWireMaterial.HasProperty("_Color"))
-            tutorialWireMaterial.SetColor("_Color", color);
-        return tutorialWireMaterial;
     }
 
     private void CreateDemoWire(Bounds bounds)
