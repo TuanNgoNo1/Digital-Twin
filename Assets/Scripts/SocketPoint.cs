@@ -3,12 +3,15 @@ using UnityEngine;
 
 public class SocketPoint : MonoBehaviour
 {
-    private const int FocusDashCount = 10;
-    private const float FocusDashFill = 0.58f;
-    // Jack visual is 14 px in diameter; an 18 px focus ring leaves a small,
-    // readable gap without covering neighbouring labels.
-    private const float GuideFocusRingRadiusPixels = 9f;
-    private static readonly Color DeepSkyBlue = new Color(0f, 0.32f, 0.88f, 1f);
+    private const int FocusDashCount = 8;
+    private const float FocusDashFill = 0.56f;
+    // Keep the guide ring compact and proportional when the WebGL canvas is
+    // embedded at a size smaller than the 1920x1080 reference resolution.
+    private const float GuideFocusRingRadiusPixels = 18f;
+    private const float GuideFocusReferenceHeight = 1080f;
+    private static readonly Color DarkSkyBlueRing = new Color32(0, 88, 210, 255);
+    private static readonly Color OrangeYellowRing = new Color32(255, 166, 0, 255);
+    private static readonly Color BrownHoverRing = new Color32(145, 78, 18, 255);
 
     public string socketID;
     public WireColor acceptColor = WireColor.Any;
@@ -23,6 +26,7 @@ public class SocketPoint : MonoBehaviour
     private bool hasOriginalState;
     private bool guideFocused;
     private bool clickSelected;
+    private bool pointerHovered;
     private static Texture2D dashedFocusTexture;
     private static Sprite dashedFocusSprite;
 
@@ -61,15 +65,25 @@ public class SocketPoint : MonoBehaviour
         RefreshFocusVisual();
     }
 
+    public void SetPointerHover(bool on)
+    {
+        if (pointerHovered == on)
+            return;
+
+        CaptureOriginalState();
+        pointerHovered = on;
+        RefreshFocusVisual();
+    }
+
     private void RefreshFocusVisual()
     {
-        bool showRing = guideFocused || clickSelected;
+        bool showRing = guideFocused || clickSelected || pointerHovered;
         transform.localScale = originalLocalScale;
 
         EnsureGuideFocusRing();
         RebuildGuideFocusRing(clickSelected ? 1.08f : 1f);
         guideFocusRing.SetActive(showRing);
-        guideFocusRenderer.color = DeepSkyBlue;
+        guideFocusRenderer.color = GetGuideRingColor();
     }
 
     private void CaptureOriginalState()
@@ -94,10 +108,21 @@ public class SocketPoint : MonoBehaviour
         guideFocusRing.transform.SetParent(null, false);
         guideFocusRenderer = guideFocusRing.AddComponent<SpriteRenderer>();
         guideFocusRenderer.sprite = GetDashedFocusSprite();
-        guideFocusRenderer.color = DeepSkyBlue;
+        guideFocusRenderer.color = GetGuideRingColor();
         guideFocusRenderer.sortingOrder = 4500;
 
         guideFocusRing.SetActive(false);
+    }
+
+    private Color GetGuideRingColor()
+    {
+        bool blueSocket = acceptColor == WireColor.Blue ||
+            string.Equals(socketID, "Motor_A", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(socketID, "Enc_B", StringComparison.OrdinalIgnoreCase);
+        if (!pointerHovered)
+            return blueSocket ? OrangeYellowRing : DarkSkyBlueRing;
+
+        return blueSocket ? BrownHoverRing : OrangeYellowRing;
     }
 
     private void RebuildGuideFocusRing(float scale)
@@ -111,7 +136,9 @@ public class SocketPoint : MonoBehaviour
             return;
 
         float ringDepth = Mathf.Max(camera.nearClipPlane + 0.01f, socketScreen.z - 0.006f);
-        float radiusPixels = GuideFocusRingRadiusPixels * scale;
+        float viewportHeight = camera.pixelHeight > 0 ? camera.pixelHeight : Screen.height;
+        float resolutionScale = Mathf.Clamp(viewportHeight / GuideFocusReferenceHeight, 0.5f, 2f);
+        float radiusPixels = GuideFocusRingRadiusPixels * resolutionScale * scale;
         Vector3 center = camera.ScreenToWorldPoint(
             new Vector3(socketScreen.x, socketScreen.y, ringDepth));
         Vector3 radiusRight = camera.ScreenToWorldPoint(
@@ -131,7 +158,7 @@ public class SocketPoint : MonoBehaviour
 
         const int textureSize = 256;
         const float outerRadius = 112f;
-        const float innerRadius = 82f;
+        const float innerRadius = 58f;
         const float edgeFeather = 1.5f;
         float center = (textureSize - 1) * 0.5f;
         float dashStep = Mathf.PI * 2f / FocusDashCount;

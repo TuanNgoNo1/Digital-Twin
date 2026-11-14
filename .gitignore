@@ -1,20 +1,4 @@
-# Track only the minimal Unity project structure.
-/*
-!/.gitignore
-!/HDCD.md
-!/.vscode/
-!/Assets/
-!/Packages/
-!/ProjectSettings/
-!/chats/
-!/gateway/
-!/gateway/fxplc_gateway/
-!/gateway/fxplc_gateway/**
-!/third_party/
-!/third_party/fxplc/
-!/third_party/fxplc/**
-
-# Unity generated files and local machine state.
+# Unity-generated state and build output.
 /[Ll]ibrary/
 /[Tt]emp/
 /[Oo]bj/
@@ -22,29 +6,18 @@
 /[Bb]uilds/
 /[Ll]ogs/
 /[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
 /.vs/
+/.idea/
 /.utmp/
+/.gradle/
 
-# Local tools, exports, and build artifacts.
-/.claude/
-/Tools/
-/_pdf_extract_demo/
-/build-*/
-/webgl-scorm/
-*.zip
-*.log
-__pycache__/
-*.pyc
-
-# Unity/editor generated files that should not be committed.
-/Assets/_Recovery.meta
-/Assets/_Recovery/
-/Assets/Plugins/Editor/JetBrains*
+# Editor and IDE files.
 *.csproj
 *.unityproj
 *.sln
 *.suo
-*.tmp
 *.user
 *.userprefs
 *.pidb
@@ -58,8 +31,56 @@ __pycache__/
 sysinfo.txt
 mono_crash.*
 
-# Unity build/package outputs.
+# Build and package artifacts.
 *.apk
 *.aab
-*.unitypackage
 *.app
+*.unitypackage
+*.zip
+build-*/
+webgl-scorm/
+
+# Local recovery data and generated caches inside Assets.
+/Assets/_Recovery/
+/Assets/_Recovery.meta
+/Assets/__MergeRecovery/
+/Assets/__MergeRecovery.meta
+/Assets/Plugins/Editor/JetBrains*
+
+# Virtual environments, cache & logs.
+__pycache__/
+*.pyc
+.venv/
+venv/
+env/
+*.log
+
+# Local environment secrets.
+.env
+**/.env
+
+# Browser profiles and temporary staging.
+.codex_stage/
+.agents/
+edge-profile*/
+**/edge-profile*
+
+# Large installers / binaries (>50MB).
+*.exe
+*.iso
+
+# Local backup files.
+*.bak*
+
+# Camera test snapshots and live worker feeds.
+cam_snapshot_probe.jpg
+cam_test.jpg
+test_cam1.jpg
+test_cam2.jpg
+camera_www/**/*.jpg
+camera_www/**/*.json
+camera_www/*.jpg
+camera_www/*.json
+
+
+

@@ -6,7 +6,7 @@ using UnityEngine.Networking;
 public class MjpegStreamer : MonoBehaviour
 {
     private const string DefaultStreamUrl =
-        "http://103.238.69.131:8080/cam1/snapshot.jpg";
+        "http://103.238.69.131:8080/cam/snapshot.jpg";
 
     [Header("Cấu hình kết nối")]
     public string streamUrl = DefaultStreamUrl;
