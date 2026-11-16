@@ -146,6 +146,18 @@ public class PLCController_v2 : MonoBehaviour
     private string lastStatus = "";
     private GameObject canvasHmiRoot;
     private RectTransform canvasHmiPanelRect;
+    private bool scoreDrawerLayoutSaved;
+    private Vector2 hmiPositionBeforeScoreDrawer;
+    private Vector3 hmiScaleBeforeScoreDrawer;
+    private RectTransform statusCardRect;
+    private Vector2 statusPositionBeforeScoreDrawer;
+    private Vector2 statusSizeBeforeScoreDrawer;
+    private RectTransform motorPipPanelRect;
+    private Vector2 motorPipPositionBeforeScoreDrawer;
+    private Vector2 motorPipSizeBeforeScoreDrawer;
+    private Vector2 motorPipAnchorMinBeforeScoreDrawer;
+    private Vector2 motorPipAnchorMaxBeforeScoreDrawer;
+    private Vector2 motorPipPivotBeforeScoreDrawer;
     private TextMeshProUGUI hmiAngleText;
     private TextMeshProUGUI hmiRotText;
     private TextMeshProUGUI hmiSpeedText;
@@ -948,6 +960,7 @@ public class PLCController_v2 : MonoBehaviour
 
         controlCameraLayoutActive = true;
         nextPipCameraRefreshTime = 0f;
+        SetScoreDrawerOpen(true, 0f, true);
     }
 
     private bool IsCanvasHmiScreenSpace()
@@ -985,6 +998,7 @@ public class PLCController_v2 : MonoBehaviour
 
         RestoreMainCameraFramingBehaviours();
         controlCameraLayoutActive = false;
+        SetScoreDrawerOpen(false, 0f, false);
         mainCameraStateSaved = false;
         controlMainCamera = null;
     }
@@ -1215,6 +1229,145 @@ public class PLCController_v2 : MonoBehaviour
         controlCameraOverlayRoot.SetActive(false);
     }
 
+    public void SetScoreDrawerOpen(bool open, float drawerScreenWidth, bool expanded)
+    {
+        if (canvasHmiPanelRect == null || !IsCanvasHmiScreenSpace())
+            return;
+
+        // Reserve the expanded test column for the entire operation step so
+        // opening, selecting or closing a test never moves the three panels.
+        if (controlCameraLayoutActive)
+        {
+            open = true;
+            expanded = true;
+            float scoreCanvasScale = Mathf.Sqrt((Screen.width / 1920f) * (Screen.height / 1080f));
+            drawerScreenWidth = 650f * scoreCanvasScale;
+        }
+
+        motorPipPanelRect = controlCameraOverlayRoot != null
+            ? controlCameraOverlayRoot.transform.Find("MotorPipPanel") as RectTransform : null;
+        statusCardRect = canvasHmiPanelRect.Find("StatusCard") as RectTransform;
+        if (open)
+        {
+            if (!scoreDrawerLayoutSaved)
+            {
+                hmiPositionBeforeScoreDrawer = canvasHmiPanelRect.anchoredPosition;
+                hmiScaleBeforeScoreDrawer = canvasHmiPanelRect.localScale;
+                if (statusCardRect != null)
+                {
+                    statusPositionBeforeScoreDrawer = statusCardRect.anchoredPosition;
+                    statusSizeBeforeScoreDrawer = statusCardRect.sizeDelta;
+                }
+                if (motorPipPanelRect != null)
+                {
+                    motorPipPositionBeforeScoreDrawer = motorPipPanelRect.anchoredPosition;
+                    motorPipSizeBeforeScoreDrawer = motorPipPanelRect.sizeDelta;
+                    motorPipAnchorMinBeforeScoreDrawer = motorPipPanelRect.anchorMin;
+                    motorPipAnchorMaxBeforeScoreDrawer = motorPipPanelRect.anchorMax;
+                    motorPipPivotBeforeScoreDrawer = motorPipPanelRect.pivot;
+                }
+                scoreDrawerLayoutSaved = true;
+            }
+
+            Canvas hmiCanvas = canvasHmiRoot.GetComponent<Canvas>();
+            float hmiScale = hmiCanvas != null ? hmiCanvas.scaleFactor : 1f;
+            canvasHmiPanelRect.localScale = hmiScaleBeforeScoreDrawer * 1.10f;
+            canvasHmiPanelRect.anchoredPosition = hmiPositionBeforeScoreDrawer
+                + new Vector2(-drawerScreenWidth / Mathf.Max(0.01f, hmiScale) + 8f, -22f);
+
+            // Keep the full header below the navigation, including at other aspect ratios.
+            Canvas.ForceUpdateCanvases();
+            Vector3[] controlCorners = new Vector3[4];
+            canvasHmiPanelRect.GetWorldCorners(controlCorners);
+            float controlTop = RectTransformUtility.WorldToScreenPoint(null, controlCorners[1]).y;
+            GameObject navigation = GameObject.Find("StepNavigationBar");
+            if (navigation != null && navigation.transform is RectTransform navigationRect)
+            {
+                Vector3[] navigationCorners = new Vector3[4];
+                navigationRect.GetWorldCorners(navigationCorners);
+                float safeTop = RectTransformUtility.WorldToScreenPoint(null, navigationCorners[0]).y - 16f;
+                if (controlTop > safeTop)
+                    canvasHmiPanelRect.anchoredPosition += new Vector2(0f,
+                        (safeTop - controlTop) / Mathf.Max(0.01f, hmiScale));
+            }
+
+            if (motorPipPanelRect != null)
+            {
+                motorPipPanelRect.anchorMin = new Vector2(0f, 0f);
+                motorPipPanelRect.anchorMax = new Vector2(0f, 0f);
+                motorPipPanelRect.pivot = new Vector2(0f, 0f);
+                motorPipPanelRect.sizeDelta = motorPipSizeBeforeScoreDrawer * (expanded ? 0.72f : 0.78f);
+                motorPipPanelRect.anchoredPosition = new Vector2(40f, motorPipPanelRect.anchoredPosition.y);
+                Canvas.ForceUpdateCanvases();
+                canvasHmiPanelRect.GetWorldCorners(controlCorners);
+                if (expanded)
+                {
+                    // Expanding the test drawer reduces the middle column. Fit the
+                    // controller between the motor column and the drawer, with a gap.
+                    Vector3[] motorFitCorners = new Vector3[4];
+                    motorPipPanelRect.GetWorldCorners(motorFitCorners);
+                    float motorColumnRight = RectTransformUtility.WorldToScreenPoint(null, motorFitCorners[3]).x;
+                    float controllerRight = RectTransformUtility.WorldToScreenPoint(null, controlCorners[3]).x;
+                    float controllerLeft = RectTransformUtility.WorldToScreenPoint(null, controlCorners[0]).x;
+                    float availableWidth = Mathf.Max(1f, controllerRight - motorColumnRight - 20f * hmiScale);
+                    float controllerWidth = Mathf.Max(1f, controllerRight - controllerLeft);
+                    canvasHmiPanelRect.localScale *= Mathf.Min(1f, availableWidth / controllerWidth);
+                    Canvas.ForceUpdateCanvases();
+                    canvasHmiPanelRect.GetWorldCorners(controlCorners);
+                }
+                float alignedTop = RectTransformUtility.WorldToScreenPoint(null, controlCorners[1]).y;
+                RectTransform motorParent = motorPipPanelRect.parent as RectTransform;
+                Vector2 parentPoint;
+                if (motorParent != null && RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                    motorParent, new Vector2(0f, alignedTop), null, out parentPoint))
+                {
+                    motorPipPanelRect.anchoredPosition = new Vector2(40f,
+                        parentPoint.y - motorParent.rect.yMin - motorPipPanelRect.rect.height);
+                }
+            }
+
+            if (statusCardRect != null && motorPipPanelRect != null)
+            {
+                Canvas.ForceUpdateCanvases();
+                Vector3[] hmiCorners = new Vector3[4];
+                Vector3[] motorCorners = new Vector3[4];
+                canvasHmiPanelRect.GetWorldCorners(hmiCorners);
+                motorPipPanelRect.GetWorldCorners(motorCorners);
+                float statusScale = hmiScale * canvasHmiPanelRect.localScale.x;
+                float motorLeft = RectTransformUtility.WorldToScreenPoint(null, motorCorners[0]).x;
+                float motorBottom = RectTransformUtility.WorldToScreenPoint(null, motorCorners[0]).y;
+                float motorRight = RectTransformUtility.WorldToScreenPoint(null, motorCorners[3]).x;
+                float hmiLeft = RectTransformUtility.WorldToScreenPoint(null, hmiCorners[0]).x;
+                float hmiTop = RectTransformUtility.WorldToScreenPoint(null, hmiCorners[1]).y;
+                statusCardRect.anchoredPosition = new Vector2(
+                    (motorLeft - hmiLeft) / Mathf.Max(0.01f, statusScale),
+                    (motorBottom - 18f - hmiTop) / Mathf.Max(0.01f, statusScale));
+                statusCardRect.sizeDelta = new Vector2(
+                    (motorRight - motorLeft) / Mathf.Max(0.01f, statusScale),
+                    statusSizeBeforeScoreDrawer.y);
+            }
+        }
+        else if (scoreDrawerLayoutSaved)
+        {
+            canvasHmiPanelRect.anchoredPosition = hmiPositionBeforeScoreDrawer;
+            canvasHmiPanelRect.localScale = hmiScaleBeforeScoreDrawer;
+            if (statusCardRect != null)
+            {
+                statusCardRect.anchoredPosition = statusPositionBeforeScoreDrawer;
+                statusCardRect.sizeDelta = statusSizeBeforeScoreDrawer;
+            }
+            if (motorPipPanelRect != null)
+            {
+                motorPipPanelRect.anchorMin = motorPipAnchorMinBeforeScoreDrawer;
+                motorPipPanelRect.anchorMax = motorPipAnchorMaxBeforeScoreDrawer;
+                motorPipPanelRect.pivot = motorPipPivotBeforeScoreDrawer;
+                motorPipPanelRect.anchoredPosition = motorPipPositionBeforeScoreDrawer;
+                motorPipPanelRect.sizeDelta = motorPipSizeBeforeScoreDrawer;
+            }
+            scoreDrawerLayoutSaved = false;
+        }
+    }
+
     private RawImage CreatePipPanel(Transform parent, string name, string title, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 anchoredPosition, Vector2 size)
     {
         GameObject panel = new GameObject(name);
@@ -1229,6 +1382,7 @@ public class PLCController_v2 : MonoBehaviour
 
         Image background = panel.AddComponent<Image>();
         background.color = new Color(1f, 1f, 1f, 0.92f);
+        ApplyRoundedImage(background);
         background.raycastTarget = false;
         AddShadow(panel, new Color(0f, 0f, 0f, 0.32f), new Vector2(0f, -5f));
 
@@ -1244,7 +1398,20 @@ public class PLCController_v2 : MonoBehaviour
         viewRect.offsetMin = new Vector2(6f, 6f);
         viewRect.offsetMax = new Vector2(-6f, -30f);
 
-        RawImage rawImage = view.AddComponent<RawImage>();
+        Image clipImage = view.AddComponent<Image>();
+        ApplyRoundedImage(clipImage);
+        clipImage.raycastTarget = false;
+        Mask cameraMask = view.AddComponent<Mask>();
+        cameraMask.showMaskGraphic = true;
+
+        GameObject cameraImage = new GameObject("CameraImage", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
+        cameraImage.transform.SetParent(view.transform, false);
+        RectTransform cameraImageRect = cameraImage.GetComponent<RectTransform>();
+        cameraImageRect.anchorMin = Vector2.zero;
+        cameraImageRect.anchorMax = Vector2.one;
+        cameraImageRect.offsetMin = Vector2.zero;
+        cameraImageRect.offsetMax = Vector2.zero;
+        RawImage rawImage = cameraImage.GetComponent<RawImage>();
         rawImage.color = Color.white;
         rawImage.raycastTarget = false;
         return rawImage;

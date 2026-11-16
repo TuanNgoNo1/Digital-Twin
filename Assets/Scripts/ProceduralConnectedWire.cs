@@ -65,6 +65,26 @@ public sealed class ProceduralConnectedWire : MonoBehaviour
             BuildSocketAvoidingRoute(start, end, camera),
             GetCornerRoundness());
 
+        return BuildWireMesh(routePoints, socketStart, socketEnd, start, end, surfaceNormal, plugRise);
+    }
+
+    public bool RebuildPreview(Vector3[] route, Color color, float wireRadius)
+    {
+        if (route == null || route.Length < 2) return false;
+        wireColor = color;
+        radius = wireRadius;
+        EnsureRenderer();
+        Vector3 surfaceNormal = -Vector3.forward;
+        float plugRise = Mathf.Clamp(radius * 4.2f, 0.004f, 0.012f);
+        Vector3 start = route[0];
+        Vector3 end = route[route.Length - 1];
+        return BuildWireMesh(BuildRoundedRoute(route, 0.22f), start, end, start, end, surfaceNormal, plugRise);
+    }
+
+    private bool BuildWireMesh(Vector3[] routePoints, Vector3 socketStart, Vector3 socketEnd,
+        Vector3 start, Vector3 end, Vector3 surfaceNormal, float plugRise)
+    {
+
         int ringCount = PathSegments + 1;
         int capStartIndex = ringCount * RadialSegments;
         Vector3[] vertices = new Vector3[capStartIndex + 2];

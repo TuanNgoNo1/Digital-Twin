@@ -365,6 +365,7 @@ namespace PDTwin.Point
         private int totalWires;
         private int currentTest;
         private int reviewedTest = -1;
+        private int detailTestIndex = -1;
         private float currentScore;
         private bool submittedLocally;
         private string infrastructureMessage = string.Empty;
@@ -479,7 +480,7 @@ namespace PDTwin.Point
             TestRecord record = tests[currentTest];
             if (record.state == TestState.Passed || record.state == TestState.Exhausted)
             {
-                if (currentTest == 0) currentTest = 1;
+                if (currentTest == 0) { currentTest = 1; detailTestIndex = 1; }
                 RefreshPanel();
                 return;
             }
@@ -585,10 +586,8 @@ namespace PDTwin.Point
         private void ReviewTest(int index)
         {
             if (collector.IsCollecting || index < 0 || index >= tests.Length) return;
-            bool submitted = PDTwinBridge.IsSubmitted || submittedLocally;
-            if (!submitted && index >= currentTest) return;
-            if (submitted && tests[index].bestEvaluation == null && !tests[index].Resolved) return;
-            reviewedTest = index;
+            detailTestIndex = index;
+            reviewedTest = index < currentTest ? index : -1;
             RefreshPanel();
         }
 
@@ -636,7 +635,7 @@ namespace PDTwin.Point
             bool submitted = PDTwinBridge.IsSubmitted || submittedLocally;
             panel.SetScore(currentScore, submitted);
             panel.SetOverview(BuildOverview());
-            int displayTest = reviewedTest >= 0 ? reviewedTest : currentTest;
+            int displayTest = detailTestIndex >= 0 ? detailTestIndex : currentTest;
             TestRecord displayRecord = tests[displayTest];
             ConfigureTestCard(displayTest, displayRecord);
             ConfigureEvidence(displayTest, displayRecord);
@@ -647,7 +646,7 @@ namespace PDTwin.Point
         private PointCriterionView[] BuildOverview()
         {
             float wiringScore = PointMath.WiringScore(correctWires, ExpectedWireCount);
-            int selectedTest = reviewedTest >= 0 ? reviewedTest : currentTest;
+            int selectedTest = detailTestIndex;
             return new[]
             {
                 new PointCriterionView
@@ -682,9 +681,7 @@ namespace PDTwin.Point
                 title = index == 0 ? "Test 1 • Chế độ số vòng" : "Test 2 • Chế độ góc",
                 evidence = BuildOverviewEvidence(index, record), state = state, earned = record.bestScore,
                 maximum = TestMaximumScore, health = health, selected = index == selectedTest,
-                interactive = !collector.IsCollecting && (submitted
-                    ? record.bestEvaluation != null || record.Resolved
-                    : index < currentTest),
+                interactive = !collector.IsCollecting,
                 testIndex = index
             };
         }
@@ -701,6 +698,9 @@ namespace PDTwin.Point
 
         private void ConfigureTestCard(int index, TestRecord record)
         {
+            panel.SetTestInstructions(index == 0
+                ? "1. Chọn chiều Thuận và đặt tốc độ 10 RPM.\n2. Cho motor quay đúng 1 vòng rồi dừng để hệ thống chấm theo encoder."
+                : "1. Cho motor quay Thuận +180° ở 5 RPM.\n2. Quay Ngược −180° về vị trí ban đầu rồi dừng để hệ thống chấm.");
             panel.SetTestHeader($"TEST {index + 1} • {(index == 0 ? "CHẾ ĐỘ SỐ VÒNG" : "CHẾ ĐỘ GÓC")}",
                 index == 0 ? "Quay thuận 1 vòng ở 10 RPM" : "Quay +180° rồi −180° để về vị trí đầu",
                 reviewedTest >= 0 ? "XEM LẠI" : StateLabel(record.state, index > currentTest),
@@ -715,6 +715,12 @@ namespace PDTwin.Point
 
         private void ConfigureStatus(int index, TestRecord record)
         {
+            if (index > currentTest && !PDTwinBridge.IsSubmitted && !submittedLocally)
+            {
+                panel.SetStatus("Test 2 sẽ mở sau khi hoàn thành Test 1.", RuntimeHealth.Unknown);
+                panel.SetAttemptSummary("Chọn Test 1 để xem yêu cầu và bắt đầu chấm.");
+                return;
+            }
             if (reviewedTest >= 0)
             {
                 panel.SetStatus(BuildReadOnlyResult(index, record), StateHealth(record.state));
@@ -814,6 +820,11 @@ namespace PDTwin.Point
 
         private void ConfigureActions(TestRecord record, bool submitted)
         {
+            if (detailTestIndex > currentTest && !submitted)
+            {
+                panel.SetActions("TEST 2 CHƯA MỞ", false, false);
+                return;
+            }
             if (submitted) { panel.SetActions("ĐÃ KHÓA BÀI", false, false); return; }
             if (reviewedTest >= 0) { panel.SetActions("QUAY LẠI TEST 2", true, tests[1].Resolved); return; }
             bool wiringReady = correctWires >= ExpectedWireCount;

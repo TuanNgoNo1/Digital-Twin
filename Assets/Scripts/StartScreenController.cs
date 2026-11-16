@@ -25,9 +25,9 @@ public class StartScreenController : MonoBehaviour
     private Button previousButton;
     private Button nextButton;
     private TextMeshProUGUI previousButtonLabel;
-    private TextMeshProUGUI previousButtonArrow;
+    private RectTransform previousButtonArrow;
     private TextMeshProUGUI nextButtonLabel;
-    private TextMeshProUGUI nextButtonArrow;
+    private RectTransform nextButtonArrow;
     private Outline nextButtonOutline;
     private Shadow previousButtonShadow;
     private Shadow nextButtonShadow;
@@ -531,6 +531,7 @@ public class StartScreenController : MonoBehaviour
 
         EnsureNextButtonArrow();
         nextButtonArrow.gameObject.SetActive(isFirstPage);
+        SetArrowColor(nextButtonArrow, Color.white);
     }
 
     private void ConfigureNextButtonHoverEvents()
@@ -556,7 +557,7 @@ public class StartScreenController : MonoBehaviour
 
         if (nextButtonArrow != null)
         {
-            nextButtonArrow.color = isHovered ? new Color32(202, 20, 23, 255) : Color.white;
+            SetArrowColor(nextButtonArrow, isHovered ? new Color32(202, 20, 23, 255) : Color.white);
         }
 
         Image image = nextButton.GetComponent<Image>();
@@ -632,6 +633,7 @@ public class StartScreenController : MonoBehaviour
         }
         EnsurePreviousButtonArrow();
         previousButtonArrow.gameObject.SetActive(isPageTwo);
+        SetArrowColor(previousButtonArrow, Color.white);
         if (outline != null)
         {
             outline.effectColor = isPageTwo ? new Color32(202, 20, 23, 255) : new Color32(218, 222, 226, 255);
@@ -674,7 +676,7 @@ public class StartScreenController : MonoBehaviour
         }
         if (previousButtonArrow != null)
         {
-            previousButtonArrow.color = color;
+            SetArrowColor(previousButtonArrow, color);
         }
         Image image = previousButton.GetComponent<Image>();
         if (image != null)
@@ -699,23 +701,7 @@ public class StartScreenController : MonoBehaviour
         {
             return;
         }
-        GameObject arrowObject = new GameObject("PillArrow", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
-        arrowObject.transform.SetParent(previousButton.transform, false);
-        arrowObject.layer = previousButton.gameObject.layer;
-        RectTransform rect = arrowObject.GetComponent<RectTransform>();
-        rect.anchorMin = new Vector2(0.5f, 0.5f);
-        rect.anchorMax = new Vector2(0.5f, 0.5f);
-        rect.pivot = new Vector2(0.5f, 0.5f);
-        rect.anchoredPosition = new Vector2(-64f, 3f);
-        rect.sizeDelta = new Vector2(36f, 72f);
-        previousButtonArrow = arrowObject.GetComponent<TextMeshProUGUI>();
-        previousButtonArrow.font = TMP_Settings.defaultFontAsset;
-        previousButtonArrow.text = "\u2190";
-        previousButtonArrow.fontSize = 35f;
-        previousButtonArrow.fontStyle = FontStyles.Bold;
-        previousButtonArrow.alignment = TextAlignmentOptions.Center;
-        previousButtonArrow.color = Color.white;
-        previousButtonArrow.raycastTarget = false;
+        previousButtonArrow = CreatePillArrow(previousButton.transform, -60f, true);
     }
 
     private void EnsureNextButtonArrow()
@@ -725,25 +711,47 @@ public class StartScreenController : MonoBehaviour
             return;
         }
 
-        GameObject arrowObject = new GameObject("PillArrow", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
-        arrowObject.transform.SetParent(nextButton.transform, false);
-        arrowObject.layer = nextButton.gameObject.layer;
+        nextButtonArrow = CreatePillArrow(nextButton.transform, 64f, false);
+    }
 
-        RectTransform rect = arrowObject.GetComponent<RectTransform>();
-        rect.anchorMin = new Vector2(0.5f, 0.5f);
-        rect.anchorMax = new Vector2(0.5f, 0.5f);
-        rect.pivot = new Vector2(0.5f, 0.5f);
-        rect.anchoredPosition = new Vector2(64f, 3f);
-        rect.sizeDelta = new Vector2(36f, 72f);
+    private static RectTransform CreatePillArrow(Transform parent, float x, bool pointsLeft)
+    {
+        GameObject arrow = new GameObject("PillArrow", typeof(RectTransform));
+        arrow.transform.SetParent(parent, false);
+        arrow.layer = parent.gameObject.layer;
+        RectTransform rect = arrow.GetComponent<RectTransform>();
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = new Vector2(x, 0f);
+        rect.sizeDelta = new Vector2(40f, 40f);
+        rect.localRotation = Quaternion.Euler(0f, 0f, pointsLeft ? 180f : 0f);
 
-        nextButtonArrow = arrowObject.GetComponent<TextMeshProUGUI>();
-        nextButtonArrow.font = TMP_Settings.defaultFontAsset;
-        nextButtonArrow.text = "\u2192";
-        nextButtonArrow.fontSize = 35f;
-        nextButtonArrow.fontStyle = FontStyles.Bold;
-        nextButtonArrow.alignment = TextAlignmentOptions.Center;
-        nextButtonArrow.color = Color.white;
-        nextButtonArrow.raycastTarget = false;
+        CreateArrowStroke(rect, "Shaft", new Vector2(-2f, 0f), new Vector2(25f, 3f), 0f);
+        CreateArrowStroke(rect, "UpperHead", new Vector2(6f, 5f), new Vector2(14f, 3f), -45f);
+        CreateArrowStroke(rect, "LowerHead", new Vector2(6f, -5f), new Vector2(14f, 3f), 45f);
+        return rect;
+    }
+
+    private static void CreateArrowStroke(RectTransform parent, string name, Vector2 position, Vector2 size, float angle)
+    {
+        GameObject stroke = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        stroke.transform.SetParent(parent, false);
+        stroke.layer = parent.gameObject.layer;
+        RectTransform rect = stroke.GetComponent<RectTransform>();
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = position;
+        rect.sizeDelta = size;
+        rect.localRotation = Quaternion.Euler(0f, 0f, angle);
+        Image image = stroke.GetComponent<Image>();
+        image.color = Color.white;
+        image.raycastTarget = false;
+    }
+
+    private static void SetArrowColor(RectTransform arrow, Color color)
+    {
+        foreach (Image stroke in arrow.GetComponentsInChildren<Image>())
+        {
+            stroke.color = color;
+        }
     }
 
     private static Sprite GetNavigationPillSprite()

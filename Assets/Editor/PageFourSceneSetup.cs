@@ -9,7 +9,7 @@ public static class PageFourSceneSetup
 {
     private const string ScenePath = "Assets/Scenes/StartScene.unity";
     private const string RoundedSpritePath = "Assets/Resources/UI/RoundedRect.png";
-    private const string LayoutMarker = "ReferenceGuideLayoutV9";
+    private const string LayoutMarker = "ReferenceGuideLayoutV11";
     private static readonly Color32 AccentRed = new Color32(194, 28, 29, 255);
 
     [InitializeOnLoadMethod]
@@ -118,20 +118,19 @@ public static class PageFourSceneSetup
         RawImage previewImage = CreatePreviewCard(content, roundedRectangle);
 
         RectTransform noteCard = CreateCard(content, "PageFourNoteCard", roundedRectangle,
-            new Vector2(388f, -860f), new Vector2(1060f, 84f));
+            new Vector2(378f, -860f), new Vector2(1170f, 84f));
         TextMeshProUGUI note = CreateText(noteCard, "PageFourNote",
             "Nh\u1EA5p l\u1EA7n l\u01B0\u1EE3t v\u00E0o hai l\u1ED7 c\u1EAFm theo h\u01B0\u1EDBng d\u1EABn. D\u00E2y n\u1ED1i s\u1EBD t\u1EF1 \u0111\u1ED9ng xu\u1EA5t hi\u1EC7n.",
-            25f, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-56f, -18f),
+            30f, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-32f, -14f),
             TextAlignmentOptions.Center, FontStyles.Bold);
         note.color = Color.black;
         note.fontWeight = FontWeight.Bold;
         note.textWrappingMode = TextWrappingModes.NoWrap;
         note.enableAutoSizing = true;
-        note.fontSizeMin = 20f;
-        note.fontSizeMax = 25f;
+        note.fontSizeMin = 27f;
+        note.fontSizeMax = 30f;
         note.overflowMode = TextOverflowModes.Ellipsis;
 
-        Button playButton = CreatePlayButton(content, roundedRectangle);
         RectTransform cursor = CreateHandCursor(content);
         Texture2D handIcons = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/HandIcons.png");
         RawImage cursorImage = cursor.GetComponent<RawImage>();
@@ -151,7 +150,7 @@ public static class PageFourSceneSetup
         serialized.FindProperty("modelPrefab").objectReferenceValue =
             AssetDatabase.LoadAssetAtPath<GameObject>("Assets/3d_Thay_Tien_1.fbx");
         serialized.FindProperty("previewImage").objectReferenceValue = previewImage;
-        serialized.FindProperty("playButton").objectReferenceValue = playButton;
+        serialized.FindProperty("playButton").objectReferenceValue = null;
         serialized.FindProperty("cursorObject").objectReferenceValue = cursor;
         serialized.FindProperty("cursorImage").objectReferenceValue = cursorImage;
         serialized.FindProperty("handIconsTexture").objectReferenceValue = handIcons;

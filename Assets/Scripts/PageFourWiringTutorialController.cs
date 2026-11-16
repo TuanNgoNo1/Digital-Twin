@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
@@ -54,6 +55,9 @@ public class PageFourWiringTutorialController : MonoBehaviour
     private GameObject visualRoot;
     private GameObject connectedWireInstance;
     private Material tutorialWireMaterial;
+    private readonly List<GameObject> connectedWires = new List<GameObject>();
+    private readonly List<Material> connectedWireMaterials = new List<Material>();
+    private bool initialized;
     private Transform blueBoardOverlay;
     private Bounds boardBounds;
     private int lastScreenWidth;
@@ -77,14 +81,14 @@ public class PageFourWiringTutorialController : MonoBehaviour
         CreatePreviewCamera(boardBounds);
         ResolveSocketTargets(boardBounds);
         CreateConnectedWirePreview();
-        CreateWireOverlayCamera();
-        playButton?.onClick.AddListener(PlayTutorial);
         ResetTutorial();
         SetTutorialWireVisible(false);
         previewCamera.enabled = gameObject.activeInHierarchy;
         visualRoot.SetActive(gameObject.activeInHierarchy);
         lastScreenWidth = Screen.width;
         lastScreenHeight = Screen.height;
+        initialized = true;
+        if (gameObject.activeInHierarchy) PlayTutorial();
     }
 
     private void LateUpdate()
@@ -96,6 +100,12 @@ public class PageFourWiringTutorialController : MonoBehaviour
 
     private void OnEnable()
     {
+        if (initialized)
+        {
+            ResetTutorial();
+            SetTutorialWireVisible(false);
+            PlayTutorial();
+        }
         if (previewCamera != null)
         {
             previewCamera.enabled = true;
@@ -112,6 +122,9 @@ public class PageFourWiringTutorialController : MonoBehaviour
 
     private void OnDisable()
     {
+        StopAllCoroutines();
+        isPlaying = false;
+        SetTutorialWireVisible(false);
         if (previewCamera != null)
         {
             previewCamera.enabled = false;
@@ -153,6 +166,8 @@ public class PageFourWiringTutorialController : MonoBehaviour
         {
             Destroy(tutorialWireMaterial);
         }
+        foreach (Material material in connectedWireMaterials)
+            if (material != null) Destroy(material);
     }
 
     private void ResolveReferences()
@@ -201,7 +216,7 @@ public class PageFourWiringTutorialController : MonoBehaviour
             modelRoot = model.transform;
         }
 
-        if (playButton != null && cursorObject != null)
+        if (cursorObject != null)
         {
             return;
         }
@@ -217,20 +232,6 @@ public class PageFourWiringTutorialController : MonoBehaviour
 
         CreateRuntimeText(content, "PageFourTitle", "Hướng dẫn thao tác cắm dây", 48f,
             new Vector2(0.5f, 1f), new Vector2(0f, -60f), new Vector2(1000f, 76f));
-
-        GameObject buttonObject = new GameObject("PlayButton", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
-        buttonObject.transform.SetParent(content, false);
-        RectTransform buttonRect = buttonObject.GetComponent<RectTransform>();
-        buttonRect.anchorMin = new Vector2(0.5f, 0f);
-        buttonRect.anchorMax = new Vector2(0.5f, 0f);
-        buttonRect.pivot = new Vector2(0.5f, 0f);
-        buttonRect.anchoredPosition = new Vector2(0f, 62f);
-        buttonRect.sizeDelta = new Vector2(180f, 60f);
-        buttonObject.GetComponent<Image>().color = Color.white;
-        playButton = buttonObject.GetComponent<Button>();
-        TextMeshProUGUI playLabel = CreateRuntimeText(buttonRect, "Label", "▶  Play", 30f,
-            new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(164f, 52f));
-        playLabel.raycastTarget = false;
 
         if (handIconsTexture != null)
         {
@@ -289,38 +290,45 @@ public class PageFourWiringTutorialController : MonoBehaviour
     private IEnumerator PlaySequence()
     {
         isPlaying = true;
-        if (playButton != null)
-        {
-            playButton.interactable = false;
-        }
-
         SetTutorialWireVisible(false);
         cursorTarget = null;
-        yield return MoveCursorBetween(cursorIdlePosition, socketA, cursorApproachDuration);
-        yield return AnimateClick();
-        yield return MoveCursorBetween(socketA, socketB, cursorTransferDuration);
-        yield return AnimateClick();
-
-        SetTutorialWireVisible(true);
-        yield return new WaitForSeconds(cursorReleaseDuration);
-        yield return MoveCursorBetween(socketB, cursorIdlePosition, cursorTransferDuration);
-        yield return new WaitForSeconds(resetDelay);
-
-        ResetTutorial();
-        SetTutorialWireVisible(false);
-        isPlaying = false;
-        if (playButton != null)
+        if (connectedWires.Count != 3)
         {
-            playButton.interactable = true;
+            Debug.LogError("[PageFourWiringTutorial] Khong tao duoc ba day huong dan.");
+            isPlaying = false;
+            yield break;
         }
+        Vector2[] starts = { new Vector2(0.2811f, 0.3674f), new Vector2(0.2838f, 0.4221f), new Vector2(0.3611f, 0.7889f) };
+        Vector2[] ends = { new Vector2(0.4688f, 0.6888f), new Vector2(0.4708f, 0.5741f), new Vector2(0.4708f, 0.5144f) };
+        for (int i = 0; i < connectedWires.Count; i++)
+        {
+            Vector3 from = SocketFromUv(starts[i]);
+            Vector3 to = SocketFromUv(ends[i]);
+            yield return MoveCursorBetween(i == 0 ? cursorIdlePosition : SocketFromUv(ends[i - 1]), from, 0.55f);
+            yield return AnimateClick();
+            yield return MoveCursorBetween(from, to, 0.55f);
+            yield return AnimateClick();
+            connectedWires[i].SetActive(true);
+            yield return new WaitForSeconds(0.18f);
+        }
+        yield return MoveCursorBetween(SocketFromUv(ends[connectedWires.Count - 1]), cursorIdlePosition, 0.55f);
+        ResetTutorial();
+        isPlaying = false;
+    }
+
+    private Vector3 SocketFromUv(Vector2 uv)
+    {
+        return blueBoardOverlay != null
+            ? blueBoardOverlay.TransformPoint(new Vector3(uv.x - 0.5f, uv.y - 0.5f, -0.008f))
+            : boardBounds.center;
     }
 
     private IEnumerator AnimateClick()
     {
         SetCursorHolding(true);
-        yield return new WaitForSeconds(0.22f);
+        yield return new WaitForSeconds(0.12f);
         SetCursorHolding(false);
-        yield return new WaitForSeconds(0.18f);
+        yield return new WaitForSeconds(0.10f);
     }
 
     private IEnumerator MovePlugWithCursor(Transform plug, Vector3 from, Vector3 to, Quaternion fromRotation, Quaternion toRotation)
@@ -518,41 +526,34 @@ public class PageFourWiringTutorialController : MonoBehaviour
 
     private void CreateConnectedWirePreview()
     {
-        connectedWireInstance = new GameObject("TutorialConnectedWire", typeof(LineRenderer));
-        connectedWireInstance.transform.SetParent(modelRoot, false);
-        SetLayerRecursively(connectedWireInstance, WireOverlayLayer);
-
-        LineRenderer line = connectedWireInstance.GetComponent<LineRenderer>();
-        line.useWorldSpace = true;
-        line.positionCount = blueBoardOverlay != null ? 4 : 2;
-        line.startWidth = Mathf.Max(boardBounds.size.x * 0.006f, 0.004f);
-        line.endWidth = line.startWidth;
-        line.numCapVertices = 10;
-        line.numCornerVertices = 3;
-        line.alignment = LineAlignment.View;
-        line.textureMode = LineTextureMode.Stretch;
-        line.sortingOrder = 5000;
-        line.sharedMaterial = CreateTutorialWireMaterial();
-
-        if (blueBoardOverlay != null)
+        Vector2[] starts = { new Vector2(0.2811f, 0.3674f), new Vector2(0.2838f, 0.4221f), new Vector2(0.3611f, 0.7889f) };
+        Vector2[] ends = { new Vector2(0.4688f, 0.6888f), new Vector2(0.4708f, 0.5741f), new Vector2(0.4708f, 0.5144f) };
+        Color[] colors = { new Color(0.78f, 0.55f, 0.015f), new Color(0.78f, 0.55f, 0.015f), new Color(0.045f, 0.05f, 0.065f) };
+        Vector2[][] routes =
         {
-            const float laneU = 0.405f;
-            Vector3 laneAtY0 = blueBoardOverlay.TransformPoint(
-                new Vector3(laneU - 0.5f, 0.3674f - 0.5f, -0.008f));
-            Vector3 laneAtPin11 = blueBoardOverlay.TransformPoint(
-                new Vector3(laneU - 0.5f, 0.6888f - 0.5f, -0.008f));
-            line.SetPosition(0, socketA);
-            line.SetPosition(1, laneAtY0);
-            line.SetPosition(2, laneAtPin11);
-            line.SetPosition(3, socketB);
-        }
-        else
+            new[] { new Vector2(585f, 685.8f), new Vector2(585f, 338f) },
+            new[] { new Vector2(362f, 622.2f), new Vector2(362f, 820f), new Vector2(607f, 820f), new Vector2(607f, 492f), new Vector2(672f, 492f) },
+            new[] { new Vector2(570f, 234.6f), new Vector2(570f, 557f), new Vector2(672f, 557f) }
+        };
+        for (int i = 0; i < starts.Length; i++)
         {
-            line.SetPosition(0, socketA);
-            line.SetPosition(1, socketB);
+            GameObject wire = new GameObject("TutorialConnectedWire_" + (i + 1));
+            // The board model is scaled 773x; plug meshes in ProceduralConnectedWire
+            // use world-sized geometry and must live under an unscaled parent.
+            wire.transform.SetParent(visualRoot.transform, false);
+            Vector3[] route = new Vector3[routes[i].Length + 2];
+            route[0] = SocketFromUv(starts[i]);
+            for (int point = 0; point < routes[i].Length; point++)
+                route[point + 1] = SocketFromUv(new Vector2(routes[i][point].x / 1448f, 1f - routes[i][point].y / 1086f));
+            route[route.Length - 1] = SocketFromUv(ends[i]);
+            ProceduralConnectedWire modelWire = wire.AddComponent<ProceduralConnectedWire>();
+            if (!modelWire.RebuildPreview(route, colors[i], boardBounds.size.x * 0.0030f))
+                Debug.LogError("[PageFourWiringTutorial] Khong tao duoc day model " + (i + 1));
+            // Render the model cables with the board in the same preview camera.
+            SetLayerRecursively(wire, blueBoardOverlay != null ? blueBoardOverlay.gameObject.layer : modelRoot.gameObject.layer);
+            connectedWires.Add(wire);
+            wire.SetActive(false);
         }
-
-        connectedWireInstance.SetActive(false);
     }
 
     private Material CreateTutorialWireMaterial()
@@ -612,11 +613,8 @@ public class PageFourWiringTutorialController : MonoBehaviour
 
     private void SetTutorialWireVisible(bool visible)
     {
-        if (connectedWireInstance != null)
-        {
-            connectedWireInstance.SetActive(visible);
-            return;
-        }
+        foreach (GameObject wire in connectedWires)
+            if (wire != null) wire.SetActive(visible);
 
         if (wireLine != null)
         {

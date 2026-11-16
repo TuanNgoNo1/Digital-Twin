@@ -7,6 +7,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using PDTwin.Point;
 
 public class CircuitManager : MonoBehaviour
 {
@@ -100,6 +101,7 @@ public class CircuitManager : MonoBehaviour
     private bool pendingStepCompletion;
     private int popupClosedFrame = -1;
     private int visibleStepIndex;
+    private bool stepFourIntroShown;
     private int highestUnlockedStepIndex;
     private bool hmiSceneLoading;
     private string cheatCodeBuffer = string.Empty;
@@ -197,6 +199,7 @@ public class CircuitManager : MonoBehaviour
     }
 
     public bool IsPopupVisible => popupVisible || Time.frameCount == popupClosedFrame;
+    public bool IsOperationStepVisible => visibleStepIndex == HmiStepIndex;
 
     private void Awake()
     {
@@ -1451,19 +1454,14 @@ public class CircuitManager : MonoBehaviour
 
     private void CompleteAllWiringStepsWithCheat()
     {
-        if (systemUnlocked)
-            return;
-
         pendingStepCompletion = false;
         popupVisible = false;
 
         if (stepResultPopupRoot != null)
             stepResultPopupRoot.SetActive(false);
 
-        currentStepIndex = stepRoots.Count;
-        visibleStepIndex = HmiStepIndex;
-        highestUnlockedStepIndex = HmiStepIndex;
-        completedWires = totalWires;
+        Dictionary<string, SocketPoint> socketsById = FindSocketsById();
+        int connectedWires = 0;
 
         foreach (GameObject stepRoot in stepRoots)
         {
@@ -1475,11 +1473,26 @@ public class CircuitManager : MonoBehaviour
                 if (wire == null)
                     continue;
 
-                wire.isFullyConnected = true;
-                wire.isCorrect = true;
+                RestorePlugConnection(wire.plugA, wire.correctSocketA, socketsById);
+                RestorePlugConnection(wire.plugB, wire.correctSocketB, socketsById);
+                wire.RefreshConnectionState();
+                if (wire.isFullyConnected && wire.isCorrect)
+                    connectedWires++;
             }
         }
 
+        completedWires = connectedWires;
+        if (connectedWires != totalWires)
+        {
+            Debug.LogError($"[Circuit] Cheat code: chỉ nối đúng {connectedWires}/{totalWires} dây; kiểm tra socket còn thiếu.");
+            return;
+        }
+
+        currentStepIndex = stepRoots.Count;
+        visibleStepIndex = HmiStepIndex;
+        highestUnlockedStepIndex = HmiStepIndex;
+
+        SaveWireConnections();
         ShowAllCompletedWires();
         UnlockSystem();
         UpdateStepNavigationBar();
@@ -1941,6 +1954,9 @@ public class CircuitManager : MonoBehaviour
         if (plcControllerV2 != null)
             plcControllerV2.SetRuntimeHmiVisible(true);
 
+        if (!stepFourIntroShown)
+            StartCoroutine(ShowStepFourIntroWhenReady());
+
         Scene hmiScene = SceneManager.GetSceneByName(hmiSceneName);
         if (hmiScene.isLoaded || hmiSceneLoading)
             return;
@@ -1969,6 +1985,22 @@ public class CircuitManager : MonoBehaviour
             if (visibleStepIndex != HmiStepIndex)
                 CloseHmiScene();
         };
+    }
+
+    private System.Collections.IEnumerator ShowStepFourIntroWhenReady()
+    {
+        float deadline = Time.unscaledTime + 5f;
+        while (Time.unscaledTime < deadline && visibleStepIndex == HmiStepIndex)
+        {
+            PointRuntimePanel panel = FindFirstObjectByType<PointRuntimePanel>();
+            if (panel != null)
+            {
+                stepFourIntroShown = true;
+                panel.ShowStepFourIntro();
+                yield break;
+            }
+            yield return null;
+        }
     }
 
     private void CloseHmiScene()
@@ -2755,7 +2787,7 @@ public class CircuitManager : MonoBehaviour
         workspaceScaler.referenceResolution = new Vector2(1920f, 1080f);
         workspaceScaler.matchWidthOrHeight = 0.5f;
 
-        Color pageBackground = new Color(0.965f, 0.965f, 0.965f, 1f);
+        Color pageBackground = Color.white;
         Color cardBorder = new Color(0.84f, 0.85f, 0.87f, 1f);
         Color cardShadow = new Color(0.12f, 0.14f, 0.17f, 0.12f);
         Color textColor = new Color(0.25f, 0.28f, 0.33f, 1f);
@@ -2771,7 +2803,7 @@ public class CircuitManager : MonoBehaviour
         CreateWorkspaceCard(
             practicalWorkspaceRoot.transform,
             "ModelPanel",
-            new Vector2(525f, 144f),
+            new Vector2(525f, 245f),
             new Vector2(1348f, 804f),
             cardBorder,
             cardShadow);
@@ -2779,7 +2811,7 @@ public class CircuitManager : MonoBehaviour
         GameObject guideCard = CreateWorkspaceCard(
             practicalWorkspaceRoot.transform,
             "GuideCard",
-            new Vector2(52f, 144f),
+            new Vector2(52f, 245f),
             new Vector2(442f, 544f),
             cardBorder,
             cardShadow);
@@ -2826,7 +2858,7 @@ public class CircuitManager : MonoBehaviour
             practicalWorkspaceRoot.transform,
             "PreviousStepButton",
             "\u2190  B\u01B0\u1EDBc tr\u01B0\u1EDBc",
-            new Vector2(52f, 710f),
+            new Vector2(52f, 814f),
             new Vector2(210f, 70f),
             ShowPreviousPracticalStep);
         previousStepButtonShadow = practicalWorkspaceRoot.transform
@@ -2835,7 +2867,7 @@ public class CircuitManager : MonoBehaviour
             practicalWorkspaceRoot.transform,
             "ResetStepButton",
             "L\u00E0m l\u1EA1i",
-            new Vector2(282f, 710f),
+            new Vector2(282f, 814f),
             new Vector2(210f, 70f),
             ResetVisibleStep);
         resetStepButtonShadow = practicalWorkspaceRoot.transform
@@ -2952,7 +2984,7 @@ public class CircuitManager : MonoBehaviour
 
         GameObject bottomMask = CreatePopupImage(practicalWorkspaceMaskRoot.transform, "BottomMask", backgroundColor);
         bottomMask.GetComponent<Image>().raycastTarget = false;
-        SetTopLeftRect(bottomMask.GetComponent<RectTransform>(), new Vector2(1920f, 132f), new Vector2(0f, 948f));
+        SetTopLeftRect(bottomMask.GetComponent<RectTransform>(), new Vector2(1920f, 30f), new Vector2(0f, 1050f));
     }
 
     private void HideLegacyPracticalPanels()
@@ -3143,12 +3175,12 @@ public class CircuitManager : MonoBehaviour
         {
             RectTransform resetRect = resetStepButton.transform as RectTransform;
             if (resetRect != null)
-                resetRect.anchoredPosition = new Vector2(showPrevious ? 282f : 52f, -710f);
+                resetRect.anchoredPosition = new Vector2(showPrevious ? 282f : 52f, -814f);
             resetStepButton.interactable = !popupVisible && !systemUnlocked &&
                 visibleStepIndex == currentStepIndex && currentStepIndex < stepRoots.Count;
         }
         if (resetStepButtonShadow != null)
-            resetStepButtonShadow.anchoredPosition = new Vector2(showPrevious ? 282f : 52f, -714f);
+            resetStepButtonShadow.anchoredPosition = new Vector2(showPrevious ? 282f : 52f, -818f);
     }
 
     private void ApplyExtraBoldPracticalText()
@@ -3411,7 +3443,7 @@ public class CircuitManager : MonoBehaviour
         GameObject buttonObject = CreatePopupImage(
             guideReturnRoot.transform,
             "GuideReturnButton",
-            new Color(0.79f, 0.08f, 0.09f, 1f));
+            new Color32(202, 20, 23, 255));
         Image buttonImage = buttonObject.GetComponent<Image>();
         buttonImage.sprite = GetRoundedRectangleSprite();
         buttonImage.type = Image.Type.Sliced;
@@ -3421,35 +3453,78 @@ public class CircuitManager : MonoBehaviour
         buttonRect.anchorMin = new Vector2(0f, 1f);
         buttonRect.anchorMax = new Vector2(0f, 1f);
         buttonRect.pivot = new Vector2(0f, 1f);
-        buttonRect.anchoredPosition = new Vector2(52f, -992f);
-        buttonRect.sizeDelta = new Vector2(190f, 71f);
+        buttonRect.anchoredPosition = new Vector2(48f, -992f);
+        buttonRect.sizeDelta = new Vector2(184f, 72f);
+        Shadow buttonShadow = buttonObject.AddComponent<Shadow>();
+        buttonShadow.effectColor = new Color32(32, 20, 20, 30);
+        buttonShadow.effectDistance = new Vector2(0f, -4f);
+        buttonShadow.useGraphicAlpha = true;
 
         Button button = buttonObject.AddComponent<Button>();
         button.targetGraphic = buttonImage;
-        button.transition = Selectable.Transition.ColorTint;
+        button.transition = Selectable.Transition.None;
         button.onClick.AddListener(ReturnToGuidePage);
 
         ColorBlock colors = button.colors;
-        colors.normalColor = new Color(0.79f, 0.08f, 0.09f, 1f);
-        colors.highlightedColor = new Color(0.9f, 0.11f, 0.12f, 1f);
-        colors.pressedColor = new Color(0.66f, 0.05f, 0.06f, 1f);
+        colors.normalColor = new Color32(202, 20, 23, 255);
+        colors.highlightedColor = Color.white;
+        colors.pressedColor = new Color32(250, 246, 246, 255);
         colors.selectedColor = colors.normalColor;
         button.colors = colors;
 
         TextMeshProUGUI buttonText = CreatePopupText(
             buttonObject.transform,
             "Label",
-            "\u2190  Quay l\u1EA1i",
-            24f,
-            FontStyles.Bold,
+            "Quay l\u1EA1i",
+            27f,
+            FontStyles.Normal,
             Color.white,
             TextAlignmentOptions.Center);
-        buttonText.enableAutoSizing = true;
-        buttonText.fontSizeMin = 17f;
-        buttonText.fontSizeMax = 23f;
-        SetCenteredRect(buttonText.rectTransform, new Vector2(170f, 55f), Vector2.zero);
+        buttonText.textWrappingMode = TextWrappingModes.NoWrap;
+        buttonText.overflowMode = TextOverflowModes.Overflow;
+        SetCenteredRect(buttonText.rectTransform, new Vector2(130f, 72f), new Vector2(20f, 0f));
+
+        GameObject arrow = new GameObject("PillArrow", typeof(RectTransform));
+        arrow.transform.SetParent(buttonObject.transform, false);
+        RectTransform arrowRect = arrow.GetComponent<RectTransform>();
+        SetCenteredRect(arrowRect, new Vector2(40f, 40f), new Vector2(-66f, 0f));
+        arrowRect.localRotation = Quaternion.Euler(0f, 0f, 180f);
+        CreateGuideReturnArrowStroke(arrowRect, "Shaft", new Vector2(-2f, 0f), new Vector2(25f, 3f), 0f);
+        CreateGuideReturnArrowStroke(arrowRect, "UpperHead", new Vector2(6f, 5f), new Vector2(14f, 3f), -45f);
+        CreateGuideReturnArrowStroke(arrowRect, "LowerHead", new Vector2(6f, -5f), new Vector2(14f, 3f), 45f);
+
+        EventTrigger hover = buttonObject.AddComponent<EventTrigger>();
+        EventTrigger.Entry enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+        enter.callback.AddListener(_ => SetGuideReturnHover(buttonImage, buttonText, arrowRect, buttonShadow, true));
+        hover.triggers.Add(enter);
+        EventTrigger.Entry exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+        exit.callback.AddListener(_ => SetGuideReturnHover(buttonImage, buttonText, arrowRect, buttonShadow, false));
+        hover.triggers.Add(exit);
 
         UpdateGuideReturnButton();
+    }
+
+    private static void CreateGuideReturnArrowStroke(RectTransform parent, string name, Vector2 position, Vector2 size, float angle)
+    {
+        GameObject stroke = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        stroke.transform.SetParent(parent, false);
+        RectTransform rect = stroke.GetComponent<RectTransform>();
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = position;
+        rect.sizeDelta = size;
+        rect.localRotation = Quaternion.Euler(0f, 0f, angle);
+        Image image = stroke.GetComponent<Image>();
+        image.color = Color.white;
+        image.raycastTarget = false;
+    }
+
+    private static void SetGuideReturnHover(Image background, TextMeshProUGUI label, RectTransform arrow, Shadow shadow, bool hovered)
+    {
+        Color foreground = hovered ? new Color32(202, 20, 23, 255) : Color.white;
+        background.color = hovered ? Color.white : new Color32(202, 20, 23, 255);
+        label.color = foreground;
+        foreach (Image stroke in arrow.GetComponentsInChildren<Image>()) stroke.color = foreground;
+        shadow.enabled = !hovered;
     }
 
     private void UpdateGuideReturnButton()
@@ -3460,7 +3535,7 @@ public class CircuitManager : MonoBehaviour
         guideReturnRoot.SetActive(visibleStepIndex >= 0 && visibleStepIndex < HmiStepIndex);
     }
 
-    private void ReturnToGuidePage()
+    public void ReturnToGuidePage()
     {
         SaveProgressForGuideReturn();
         StartScreenController.OpenGuidePageOnStart = true;
