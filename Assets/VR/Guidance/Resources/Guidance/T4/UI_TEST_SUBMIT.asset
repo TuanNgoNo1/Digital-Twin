@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e62f70a0f7a63314f89bd9f54be55f5a, type: 3}
+  m_Name: UI_TEST_SUBMIT
+  m_EditorClassIdentifier: Assembly-CSharp::PDTwin.Guidance.GuidanceContent
+  id: UI_TEST_SUBMIT
+  title: "Xem l\u1EA1i v\xE0 n\u1ED9p"
+  body: "M\u1EDF x\xE1c nh\u1EADn n\u1ED9p khi Test 2 \u0111\xE3 \u0111\u1EA1t ho\u1EB7c
+    h\u1EBFt l\u01B0\u1EE3t v\xE0 kh\xF4ng \u0111ang ch\u1EA5m. X\xE1c nh\u1EADn
+    s\u1EBD ch\u1ED1t k\u1EBFt qu\u1EA3 v\xE0 kh\xF3a b\xE0i."
+  mode: 1
+  voice: {fileID: 0}

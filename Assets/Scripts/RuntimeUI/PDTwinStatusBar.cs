@@ -38,7 +38,7 @@ namespace PDTwin.RuntimeUI
             // runtime layout guard moves the lesson navigator below this bar.
             PDTwinRuntimeUiFactory.AnchorTop(barRect, 70f);
 
-            Shadow shadow = bar.AddComponent<Shadow>();
+            Shadow shadow = bar.EnsureUiComponent<Shadow>();
             shadow.effectColor = new Color(0.07f, 0.10f, 0.16f, 0.16f);
             shadow.effectDistance = new Vector2(0f, -3f);
 
@@ -50,7 +50,7 @@ namespace PDTwin.RuntimeUI
             accentRect.offsetMin = new Vector2(0f, -3f);
             accentRect.offsetMax = Vector2.zero;
 
-            GameObject rowObject = new GameObject("StatusRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            GameObject rowObject = SceneUiBinding.Create("StatusRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             rowObject.transform.SetParent(bar.transform, false);
             RectTransform rowRect = rowObject.GetComponent<RectTransform>();
             PDTwinRuntimeUiFactory.Stretch(rowRect, 10f, 8f, 10f, 7f);
@@ -62,7 +62,7 @@ namespace PDTwin.RuntimeUI
             row.childForceExpandWidth = false;
             row.childForceExpandHeight = true;
 
-            PDTwinStatusBar component = bar.AddComponent<PDTwinStatusBar>();
+            PDTwinStatusBar component = bar.EnsureUiComponent<PDTwinStatusBar>();
             component.BuildBrand(rowObject.transform);
             component.BuildStatusCell(rowObject.transform, "COM3", "COM3 / GATEWAY");
             component.BuildStatusCell(rowObject.transform, "PLC", "PLC FX3U");
@@ -186,7 +186,7 @@ namespace PDTwin.RuntimeUI
         private void BuildBrand(Transform parent)
         {
             GameObject brand = PDTwinRuntimeUiFactory.CreateRect("PTITBrand", parent, PDTwinRuntimeTheme.PtitRedSoft, true);
-            LayoutElement layout = brand.AddComponent<LayoutElement>();
+            LayoutElement layout = brand.EnsureUiComponent<LayoutElement>();
             layout.preferredWidth = 150f;
             layout.minWidth = 138f;
 
@@ -208,7 +208,7 @@ namespace PDTwin.RuntimeUI
         private void BuildStatusCell(Transform parent, string key, string defaultLabel)
         {
             GameObject root = PDTwinRuntimeUiFactory.CreateRect("Status_" + key, parent, PDTwinRuntimeTheme.SurfaceMuted, true);
-            LayoutElement layout = root.AddComponent<LayoutElement>();
+            LayoutElement layout = root.EnsureUiComponent<LayoutElement>();
             layout.minWidth = 190f;
             layout.flexibleWidth = 1f;
 
@@ -249,7 +249,7 @@ namespace PDTwin.RuntimeUI
         private void BuildScore(Transform parent, Action scoreClicked)
         {
             scoreButton = PDTwinRuntimeUiFactory.CreateButton("ScoreSummaryButton", parent, string.Empty, PDTwinRuntimeTheme.PtitRedSoft, PDTwinRuntimeTheme.Ink);
-            LayoutElement layout = scoreButton.gameObject.AddComponent<LayoutElement>();
+            LayoutElement layout = scoreButton.gameObject.EnsureUiComponent<LayoutElement>();
             layout.preferredWidth = 250f;
             layout.minWidth = 225f;
 
@@ -327,7 +327,7 @@ namespace PDTwin.RuntimeUI
         public static Bai1RuntimeLayoutGuard Attach(GameObject host)
         {
             Bai1RuntimeLayoutGuard guard = host.GetComponent<Bai1RuntimeLayoutGuard>();
-            return guard != null ? guard : host.AddComponent<Bai1RuntimeLayoutGuard>();
+            return guard != null ? guard : host.EnsureUiComponent<Bai1RuntimeLayoutGuard>();
         }
 
         private void Update()

@@ -64,7 +64,7 @@ namespace PDTwin.Point
 
         public static PointRuntimePanel Create(string title)
         {
-            GameObject root = new GameObject(
+            GameObject root = SceneUiBinding.Create(
                 "PDTwinPointRuntime_Canvas",
                 typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
 
@@ -77,7 +77,7 @@ namespace PDTwin.Point
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
 
-            PointRuntimePanel panel = root.AddComponent<PointRuntimePanel>();
+            PointRuntimePanel panel = root.EnsureUiComponent<PointRuntimePanel>();
             panel.statusBar = PDTwinStatusBar.Build(root.transform, panel.ToggleDrawer);
             panel.BuildDrawer(title);
 
@@ -102,13 +102,13 @@ namespace PDTwin.Point
 
         private void BuildDrawer(string title)
         {
-            drawerOverlay = new GameObject("ScoreDrawerOverlay", typeof(RectTransform));
+            drawerOverlay = SceneUiBinding.Create("ScoreDrawerOverlay", typeof(RectTransform));
             drawerOverlay.transform.SetParent(transform, false);
             PDTwinRuntimeUiFactory.Stretch(drawerOverlay.GetComponent<RectTransform>());
 
             GameObject scrim = PDTwinRuntimeUiFactory.CreateRect("Scrim", drawerOverlay.transform, PDTwinRuntimeTheme.Scrim);
             PDTwinRuntimeUiFactory.Stretch(scrim.GetComponent<RectTransform>());
-            Button scrimButton = scrim.AddComponent<Button>();
+            Button scrimButton = scrim.EnsureUiComponent<Button>();
             scrimButton.targetGraphic = scrim.GetComponent<Image>();
             scrimButton.transition = Selectable.Transition.None;
             scrimButton.onClick.AddListener(CloseDrawer);
@@ -120,7 +120,7 @@ namespace PDTwin.Point
             drawerRect.pivot = new Vector2(1f, 0.5f);
             drawerRect.offsetMin = new Vector2(-DrawerWidth, 0f);
             drawerRect.offsetMax = Vector2.zero;
-            Shadow drawerShadow = drawer.AddComponent<Shadow>();
+            Shadow drawerShadow = drawer.EnsureUiComponent<Shadow>();
             drawerShadow.effectColor = new Color(0f, 0f, 0f, 0.24f);
             drawerShadow.effectDistance = new Vector2(-10f, 0f);
 
@@ -165,16 +165,16 @@ namespace PDTwin.Point
             viewportRect.anchorMax = Vector2.one;
             viewportRect.offsetMin = new Vector2(0f, 90f);
             viewportRect.offsetMax = new Vector2(0f, -102f);
-            viewport.AddComponent<RectMask2D>();
+            viewport.EnsureUiComponent<RectMask2D>();
 
-            ScrollRect scroll = viewport.AddComponent<ScrollRect>();
+            ScrollRect scroll = viewport.EnsureUiComponent<ScrollRect>();
             scroll.horizontal = false;
             scroll.vertical = true;
             scroll.movementType = ScrollRect.MovementType.Clamped;
             scroll.scrollSensitivity = 35f;
             scroll.viewport = viewportRect;
 
-            GameObject body = new GameObject("Body", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+            GameObject body = SceneUiBinding.Create("Body", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
             body.transform.SetParent(viewport.transform, false);
             RectTransform bodyRect = body.GetComponent<RectTransform>();
             bodyRect.anchorMin = new Vector2(0f, 1f);
@@ -218,7 +218,7 @@ namespace PDTwin.Point
         private void BuildScoreCard(Transform parent)
         {
             GameObject card = CreateLayoutCard("ScoreCard", parent, PDTwinRuntimeTheme.Surface, 118f);
-            Outline border = card.AddComponent<Outline>();
+            Outline border = card.EnsureUiComponent<Outline>();
             border.effectColor = PDTwinRuntimeTheme.ProgressTrack;
             border.effectDistance = new Vector2(1f, -1f);
 
@@ -250,7 +250,7 @@ namespace PDTwin.Point
         private OverviewRow BuildOverviewRow(Transform parent, int rowIndex)
         {
             GameObject card = CreateLayoutCard("Overview_" + rowIndex, parent, PDTwinRuntimeTheme.Surface, 78f);
-            Button button = card.AddComponent<Button>();
+            Button button = card.EnsureUiComponent<Button>();
             button.targetGraphic = card.GetComponent<Image>();
             button.transition = Selectable.Transition.None;
             int capturedIndex = rowIndex;
@@ -260,7 +260,7 @@ namespace PDTwin.Point
                     ReviewTestRequested?.Invoke(capturedIndex - 1);
             });
 
-            Outline outline = card.AddComponent<Outline>();
+            Outline outline = card.EnsureUiComponent<Outline>();
             outline.effectColor = PDTwinRuntimeTheme.PtitRed;
             outline.effectDistance = new Vector2(2f, -2f);
             outline.enabled = false;
@@ -300,7 +300,7 @@ namespace PDTwin.Point
             testBadge = PDTwinRuntimeUiFactory.CreateText("Label", testBadgeSurface.transform, "SẴN SÀNG", 11f, PDTwinRuntimeTheme.Warning, FontStyles.Bold, TextAlignmentOptions.Center);
             PDTwinRuntimeUiFactory.Stretch(testBadge.rectTransform, 5f, 4f, 5f, 4f);
 
-            GameObject chipRow = new GameObject("Targets", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            GameObject chipRow = SceneUiBinding.Create("Targets", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             chipRow.transform.SetParent(card.transform, false);
             RectTransform chipRowRect = chipRow.GetComponent<RectTransform>();
             chipRowRect.anchorMin = new Vector2(0f, 1f);
@@ -358,7 +358,7 @@ namespace PDTwin.Point
             tableRect.pivot = new Vector2(0.5f, 1f);
             tableRect.offsetMin = new Vector2(16f, -370f);
             tableRect.offsetMax = new Vector2(-16f, -178f);
-            Outline outline = table.AddComponent<Outline>();
+            Outline outline = table.EnsureUiComponent<Outline>();
             outline.effectColor = PDTwinRuntimeTheme.Border;
             outline.effectDistance = new Vector2(1f, -1f);
 
@@ -405,7 +405,7 @@ namespace PDTwin.Point
             GameObject divider = PDTwinRuntimeUiFactory.CreateRect("Divider", footer.transform, PDTwinRuntimeTheme.Border);
             PDTwinRuntimeUiFactory.AnchorTop(divider.GetComponent<RectTransform>(), 1f);
 
-            GameObject row = new GameObject("Actions", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            GameObject row = SceneUiBinding.Create("Actions", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             row.transform.SetParent(footer.transform, false);
             PDTwinRuntimeUiFactory.Stretch(row.GetComponent<RectTransform>(), 20f, 18f, 20f, 17f);
             HorizontalLayoutGroup layout = row.GetComponent<HorizontalLayoutGroup>();
@@ -581,7 +581,7 @@ namespace PDTwin.Point
         private static GameObject CreateLayoutCard(string name, Transform parent, Color color, float height)
         {
             GameObject card = PDTwinRuntimeUiFactory.CreateRect(name, parent, color, true);
-            LayoutElement element = card.AddComponent<LayoutElement>();
+            LayoutElement element = card.EnsureUiComponent<LayoutElement>();
             element.preferredHeight = height;
             element.minHeight = height;
             return card;
@@ -590,7 +590,7 @@ namespace PDTwin.Point
         private static TextMeshProUGUI MakeSectionLabel(Transform parent, string value)
         {
             TextMeshProUGUI label = PDTwinRuntimeUiFactory.CreateText("SectionLabel", parent, value, 11f, PDTwinRuntimeTheme.Muted, FontStyles.Bold);
-            LayoutElement element = label.gameObject.AddComponent<LayoutElement>();
+            LayoutElement element = label.gameObject.EnsureUiComponent<LayoutElement>();
             element.preferredHeight = 24f;
             element.minHeight = 24f;
             return label;

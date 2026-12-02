@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e62f70a0f7a63314f89bd9f54be55f5a, type: 3}
+  m_Name: DEVICE_BOARD
+  m_EditorClassIdentifier: Assembly-CSharp::PDTwin.Guidance.GuidanceContent
+  id: DEVICE_BOARD
+  title: "B\u1EA3ng \u0111\u1EA5u n\u1ED1i"
+  body: "Khu v\u1EF1c th\u1EF1c hi\u1EC7n c\xE1c k\u1EBFt n\u1ED1i gi\u1EEFa nh\u1EEFng
+    socket c\u1EE7a h\u1EC7 th\u1ED1ng."
+  mode: 1
+  voice: {fileID: 0}

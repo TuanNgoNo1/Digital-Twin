@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e62f70a0f7a63314f89bd9f54be55f5a, type: 3}
+  m_Name: UI_ENCODER_RESET
+  m_EditorClassIdentifier: Assembly-CSharp::PDTwin.Guidance.GuidanceContent
+  id: UI_ENCODER_RESET
+  title: "Reset d\u1EEF li\u1EC7u"
+  body: "X\xF3a th\xF4ng s\u1ED1 nh\u1EADp v\xE0 c\xE1c gi\xE1 tr\u1ECB ph\u1EA3n
+    h\u1ED3i \u0111ang hi\u1EC3n th\u1ECB g\u1ED3m encoder, s\u1ED1 v\xF2ng, g\xF3c
+    v\xE0 t\u1ED1c \u0111\u1ED9; g\u1EEDi RESET_COUNTER. D\u1EEF li\u1EC7u ti\u1EBFp
+    theo ph\u1EE5 thu\u1ED9c ph\u1EA3n h\u1ED3i t\u1EEB h\u1EC7 th\u1ED1ng."
+  mode: 1
+  voice: {fileID: 0}

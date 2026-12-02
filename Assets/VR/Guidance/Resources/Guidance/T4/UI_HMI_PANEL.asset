@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e62f70a0f7a63314f89bd9f54be55f5a, type: 3}
+  m_Name: UI_HMI_PANEL
+  m_EditorClassIdentifier: Assembly-CSharp::PDTwin.Guidance.GuidanceContent
+  id: UI_HMI_PANEL
+  title: "Giao di\u1EC7n HMI"
+  body: "Giao di\u1EC7n \u0111i\u1EC1u khi\u1EC3n v\xE0 gi\xE1m s\xE1t ho\u1EA1t
+    \u0111\u1ED9ng c\u1EE7a \u0111\u1ED9ng c\u01A1."
+  mode: 1
+  voice: {fileID: 0}

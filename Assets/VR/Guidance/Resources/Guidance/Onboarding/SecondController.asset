@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e62f70a0f7a63314f89bd9f54be55f5a, type: 3}
+  m_Name: SecondController
+  m_EditorClassIdentifier: Assembly-CSharp::PDTwin.Guidance.GuidanceContent
+  id: controller-secondcontroller
+  title: "B\u1EA1n \u0111\xE3 l\u1EF1a ch\u1ECDn th\xE0nh c\xF4ng \u0111\u1ED1i t\u01B0\u1EE3ng"
+  body: "\u0110\xE2y c\u0169ng l\xE0 thao t\xE1c d\xF9ng \u0111\u1EC3 n\u1ED1i d\xE2y
+    v\xE0 nh\u1EA5n c\xE1c n\xFAt tr\xEAn giao di\u1EC7n th\u1EF1c h\xE0nh.\n\nH\xE3y
+    th\u1EED thao t\xE1c t\u01B0\u01A1ng t\u1EF1 b\u1EB1ng tay c\u1EA7m c\xF2n l\u1EA1i."
+  mode: 0
+  voice: {fileID: 0}

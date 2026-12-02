@@ -7,8 +7,58 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Board
+    second: {fileID: 2100000, guid: c6e4d965495559f4a9cfd05c8dc6a02f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Board_Frame
+    second: {fileID: 2100000, guid: aeacdeb3953c3014bad0014b2b0164fa, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Board_Table
+    second: {fileID: 2100000, guid: b91233ce3b57d194d830cada9124e9ab, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CPU
+    second: {fileID: 2100000, guid: f003ce3858efdb74297ce76568be50b9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Display
     second: {fileID: 2100000, guid: b18ce6f2a6667a74cacbb53d589016f0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: PC3
+    second: {fileID: 2100000, guid: 6942c37b3e7f404f817a5c2800f1084b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Rotor_Alt
+    second: {fileID: 2100000, guid: 3048edd407be416cb7552501ab07c903, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Rotor_Encoder
+    second: {fileID: 2100000, guid: 1c91fd393081474d819db7dd48bdb09b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Rotor_Main
+    second: {fileID: 2100000, guid: bba08d706ce148d4908681a1aec821f2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Stand
+    second: {fileID: 2100000, guid: b42ec19b29424cda81a9f9a470202081, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Switch
+    second: {fileID: 2100000, guid: acb238a796eaea94baad12457c86c0da, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

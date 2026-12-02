@@ -69,11 +69,13 @@ public class PageFourWiringTutorialController : MonoBehaviour
 
         visualRoot = new GameObject("PageFourVisualRoot");
         modelRoot.SetParent(visualRoot.transform, true);
+        StartScreenWorldSpaceCanvas.NormalizePreviewModel(modelRoot);
         Transform board = FindDescendant(modelRoot, "Board");
         boardBounds = board != null ? CalculateBounds(board) : CalculateBounds(modelRoot);
         CreatePreviewCamera(boardBounds);
         ResolveSocketTargets(boardBounds);
         CreateConnectedWirePreview();
+        SetLayerRecursively(modelRoot.gameObject, StartScreenWorldSpaceCanvas.TutorialPreviewLayer);
         CreateWireOverlayCamera();
         playButton?.onClick.AddListener(PlayTutorial);
         ResetTutorial();
@@ -368,6 +370,7 @@ public class PageFourWiringTutorialController : MonoBehaviour
     {
         GameObject cameraObject = new GameObject("PageFourPreviewCamera", typeof(Camera));
         previewCamera = cameraObject.GetComponent<Camera>();
+        previewCamera.cullingMask = 1 << StartScreenWorldSpaceCanvas.TutorialPreviewLayer;
         previewCamera.clearFlags = CameraClearFlags.SolidColor;
         previewCamera.backgroundColor = Color.white;
         previewCamera.fieldOfView = 36f;
@@ -662,11 +665,17 @@ public class PageFourWiringTutorialController : MonoBehaviour
                 Mathf.Lerp(imageBounds.yMin, imageBounds.yMax, viewport.y),
                 0f);
             Vector3 imageWorld = previewImage.rectTransform.TransformPoint(imageLocal);
-            cursorObject.position = new Vector3(imageWorld.x, imageWorld.y, cursorObject.position.z);
+            // Preserve the cursor's depth in its parent plane, including rotated World Space UI.
+            Vector3 cursorLocal = cursorObject.parent.InverseTransformPoint(imageWorld);
+            cursorLocal.z = cursorObject.localPosition.z;
+            cursorObject.localPosition = cursorLocal;
             return;
         }
         RectTransform pageRect = transform as RectTransform;
-        if (RectTransformUtility.ScreenPointToLocalPointInRectangle(pageRect, screen, null, out Vector2 local))
+        Canvas canvas = pageRect.GetComponentInParent<Canvas>();
+        Camera uiCamera = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay
+            ? canvas.worldCamera : null;
+        if (RectTransformUtility.ScreenPointToLocalPointInRectangle(pageRect, screen, uiCamera, out Vector2 local))
         {
             cursorObject.anchoredPosition = local;
         }

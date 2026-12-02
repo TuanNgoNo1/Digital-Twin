@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine;
 
 public class SocketPoint : MonoBehaviour
@@ -23,6 +23,9 @@ public class SocketPoint : MonoBehaviour
     private bool hasOriginalState;
     private bool guideFocused;
     private bool clickSelected;
+    private bool xrHovered;
+    private float xrRingDiameter;
+    private bool xrPressed;
     private static Texture2D dashedFocusTexture;
     private static Sprite dashedFocusSprite;
 
@@ -50,6 +53,7 @@ public class SocketPoint : MonoBehaviour
     public void SetGuideFocus(bool on)
     {
         CaptureOriginalState();
+        if (guideFocused != on) xrPressed = false;
         guideFocused = on;
         RefreshFocusVisual();
     }
@@ -61,15 +65,40 @@ public class SocketPoint : MonoBehaviour
         RefreshFocusVisual();
     }
 
+    public void SetXRHover(bool on)
+    {
+        xrHovered = on;
+        RefreshFocusVisual();
+    }
+
+    public void ConfigureXRFocusRing(float diameter)
+    {
+        xrRingDiameter = diameter;
+        RefreshFocusVisual();
+    }
+
+    public void SetXRPressed()
+    {
+        xrPressed = true;
+        RefreshFocusVisual();
+    }
+
+    private void LateUpdate()
+    {
+        if (xrRingDiameter > 0f && guideFocusRing != null && guideFocusRing.activeSelf)
+            RebuildGuideFocusRing(1f);
+    }
+
     private void RefreshFocusVisual()
     {
-        bool showRing = guideFocused || clickSelected;
+        CaptureOriginalState();
+        bool showRing = guideFocused || clickSelected || xrHovered;
         transform.localScale = originalLocalScale;
 
         EnsureGuideFocusRing();
         RebuildGuideFocusRing(clickSelected ? 1.08f : 1f);
         guideFocusRing.SetActive(showRing);
-        guideFocusRenderer.color = DeepSkyBlue;
+        guideFocusRenderer.color = xrHovered ? new Color(1f, 0.72f, 0.15f) : DeepSkyBlue;
     }
 
     private void CaptureOriginalState()
@@ -94,7 +123,7 @@ public class SocketPoint : MonoBehaviour
         guideFocusRing.transform.SetParent(null, false);
         guideFocusRenderer = guideFocusRing.AddComponent<SpriteRenderer>();
         guideFocusRenderer.sprite = GetDashedFocusSprite();
-        guideFocusRenderer.color = DeepSkyBlue;
+        guideFocusRenderer.color = xrHovered ? new Color(1f, 0.72f, 0.15f) : DeepSkyBlue;
         guideFocusRenderer.sortingOrder = 4500;
 
         guideFocusRing.SetActive(false);
@@ -105,6 +134,16 @@ public class SocketPoint : MonoBehaviour
         Camera camera = Camera.main != null ? Camera.main : FindFirstObjectByType<Camera>();
         if (camera == null || guideFocusRing == null)
             return;
+
+        if (xrRingDiameter > 0f)
+        {
+            // Physical size stays constant as the head moves and on hover.
+            guideFocusRing.transform.position = transform.position - camera.transform.forward * 0.001f;
+            guideFocusRing.transform.rotation = camera.transform.rotation;
+            guideFocusRing.transform.localScale = Vector3.one * xrRingDiameter *
+                ((xrPressed || clickSelected) ? 0.65f : 1f);
+            return;
+        }
 
         Vector3 socketScreen = camera.WorldToScreenPoint(transform.position);
         if (socketScreen.z <= camera.nearClipPlane)

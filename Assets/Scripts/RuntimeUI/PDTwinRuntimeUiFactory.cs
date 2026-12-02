@@ -11,7 +11,7 @@ namespace PDTwin.RuntimeUI
 
         public static GameObject CreateRect(string name, Transform parent, Color color, bool rounded = false)
         {
-            GameObject value = new GameObject(name, typeof(RectTransform), typeof(Image));
+            GameObject value = SceneUiBinding.Create(name, typeof(RectTransform), typeof(Image));
             value.transform.SetParent(parent, false);
             Image image = value.GetComponent<Image>();
             image.color = color;
@@ -32,7 +32,7 @@ namespace PDTwin.RuntimeUI
             FontStyles style = FontStyles.Normal,
             TextAlignmentOptions alignment = TextAlignmentOptions.Left)
         {
-            GameObject textObject = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
+            GameObject textObject = SceneUiBinding.Create(name, typeof(RectTransform), typeof(TextMeshProUGUI));
             textObject.transform.SetParent(parent, false);
             TextMeshProUGUI text = textObject.GetComponent<TextMeshProUGUI>();
             text.font = TMP_Settings.defaultFontAsset;
@@ -56,7 +56,7 @@ namespace PDTwin.RuntimeUI
             float fontSize = 17f)
         {
             GameObject root = CreateRect(name, parent, background, true);
-            Button button = root.AddComponent<Button>();
+            Button button = root.EnsureUiComponent<Button>();
             button.targetGraphic = root.GetComponent<Image>();
 
             ColorBlock colors = button.colors;

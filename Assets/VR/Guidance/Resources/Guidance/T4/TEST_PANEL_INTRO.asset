@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e62f70a0f7a63314f89bd9f54be55f5a, type: 3}
+  m_Name: TEST_PANEL_INTRO
+  m_EditorClassIdentifier: Assembly-CSharp::PDTwin.Guidance.GuidanceContent
+  id: TEST_PANEL_INTRO
+  title: "Y\xEAu c\u1EA7u th\u1EF1c h\xE0nh v\xE0 ch\u1EA5m \u0111i\u1EC3m"
+  body: "H\xE3y quan s\xE1t m\u1EE5c \u0111i\u1EC3m \u1EDF g\xF3c tr\xEAn b\xEAn
+    ph\u1EA3i Heading. Sau ph\u1EA7n gi\u1EDBi thi\u1EC7u, ch\u1ECDn m\u1EE5c n\xE0y
+    \u0111\u1EC3 m\u1EDF b\u1EA3ng y\xEAu c\u1EA7u v\xE0 k\u1EBFt qu\u1EA3 Test 1,
+    Test 2.\n\n\u0110\u1ECDc c\xE1c b\u01B0\u1EDBc, tr\u1EA1ng th\xE1i v\xE0 \u0111i\u1EC3m
+    tr\u01B0\u1EDBc khi v\u1EADn h\xE0nh. B\u1EAFt \u0111\u1EA7u ch\u1EA5m khi \u0111\u1EA5u
+    n\u1ED1i \u0111\u1EA7y \u0111\u1EE7, telemetry s\u1EB5n s\xE0ng v\xE0 motor \u0111\xE3
+    d\u1EEBng. Ch\u1EA5m l\u1EA1i d\xE0nh cho test ch\u01B0a \u0111\u1EA1t c\xF2n
+    l\u01B0\u1EE3t; test \u0111\xE3 \u0111\u1EA1t \u0111\u01B0\u1EE3c gi\u1EEF k\u1EBFt
+    qu\u1EA3.\n\nN\xFAt ch\xEDnh c\xF3 th\u1EC3 chuy\u1EC3n th\xE0nh Sang Test 2.
+    Xem l\u1EA1i v\xE0 n\u1ED9p ch\u1EC9 kh\u1EA3 d\u1EE5ng khi Test 2 \u0111\xE3
+    \u0111\u01B0\u1EE3c gi\u1EA3i quy\u1EBFt; thao t\xE1c n\u1ED9p c\u1EA7n x\xE1c
+    nh\u1EADn."
+  mode: 0
+  voice: {fileID: 0}

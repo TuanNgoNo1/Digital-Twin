@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e62f70a0f7a63314f89bd9f54be55f5a, type: 3}
+  m_Name: UI_TEST_ACTION_STATE
+  m_EditorClassIdentifier: Assembly-CSharp::PDTwin.Guidance.GuidanceContent
+  id: UI_TEST_ACTION_STATE
+  title: "Tr\u1EA1ng th\xE1i ch\u1EA5m test"
+  body: "Nh\xE3n n\xFAt ph\u1EA3n \xE1nh \u0111i\u1EC1u ki\u1EC7n ho\u1EB7c ti\u1EBFn
+    tr\xECnh hi\u1EC7n t\u1EA1i. Ch\u1EC9 thao t\xE1c khi h\u1EC7 th\u1ED1ng cho
+    ph\xE9p."
+  mode: 1
+  voice: {fileID: 0}

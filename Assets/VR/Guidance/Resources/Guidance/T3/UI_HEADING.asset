@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e62f70a0f7a63314f89bd9f54be55f5a, type: 3}
+  m_Name: UI_HEADING
+  m_EditorClassIdentifier: Assembly-CSharp::PDTwin.Guidance.GuidanceContent
+  id: UI_HEADING
+  title: Heading
+  body: "Khu v\u1EF1c t\u1ED5ng h\u1EE3p tr\u1EA1ng th\xE1i h\u1EC7 th\u1ED1ng, ti\u1EBFn
+    tr\xECnh v\xE0 k\u1EBFt qu\u1EA3 th\u1EF1c h\xE0nh."
+  mode: 1
+  voice: {fileID: 0}

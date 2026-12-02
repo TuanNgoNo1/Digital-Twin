@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e62f70a0f7a63314f89bd9f54be55f5a, type: 3}
+  m_Name: DEVICE_MOTOR
+  m_EditorClassIdentifier: Assembly-CSharp::PDTwin.Guidance.GuidanceContent
+  id: DEVICE_MOTOR
+  title: "\u0110\u1ED9ng c\u01A1 BLDC Servo"
+  body: "C\u01A1 c\u1EA5u ch\u1EA5p h\xE0nh t\u1EA1o chuy\u1EC3n \u0111\u1ED9ng theo
+    y\xEAu c\u1EA7u \u0111i\u1EC1u khi\u1EC3n c\u1EE7a h\u1EC7 th\u1ED1ng."
+  mode: 1
+  voice: {fileID: 0}

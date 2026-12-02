@@ -1,0 +1,66 @@
+﻿Content ID,Title,Spoken content,Trigger phase,Proposed audio file,Source asset
+"controller-aim","Hướng tia laser","Hãy hướng tia laser của một tay cầm vào vòng tròn đang phát sáng.","T2.1 – controller tutorial","controller-aim.wav","Assets/VR/Guidance/Resources/Guidance/Onboarding/Aim.asset"
+"controller-completed","Hoàn thành làm quen tay cầm","Bạn đã làm quen với cách sử dụng hai tay cầm. Tiếp theo, hãy thử nối một dây điện.","T2.1 – controller tutorial","controller-completed.wav","Assets/VR/Guidance/Resources/Guidance/Onboarding/Completed.asset"
+"controller-controllerintroduction","Giới thiệu controller","Mỗi tay cầm có một tia laser giúp bạn lựa chọn các đối tượng từ xa. Hãy thử di chuyển tay cầm và quan sát tia laser.","T2.1 – controller tutorial","controller-controllerintroduction.wav","Assets/VR/Guidance/Resources/Guidance/Onboarding/ControllerIntroduction.asset"
+"controller-environment","Làm quen môi trường VR","Hãy thử quay đầu sang trái, sang phải và quan sát phòng thực hành.
+
+Bạn không cần di chuyển bằng joystick. Chỉ cần xoay đầu và sử dụng tay cầm để tương tác với các đối tượng.","T2.1 – controller tutorial","controller-environment.wav","Assets/VR/Guidance/Resources/Guidance/Onboarding/Environment.asset"
+"controller-secondcontroller","Bạn đã lựa chọn thành công đối tượng","Đây cũng là thao tác dùng để nối dây và nhấn các nút trên giao diện thực hành.
+
+Hãy thử thao tác tương tự bằng tay cầm còn lại.","T2.1 – controller tutorial","controller-secondcontroller.wav","Assets/VR/Guidance/Resources/Guidance/Onboarding/SecondController.asset"
+"controller-trigger","Bạn đã hướng tia laser vào đúng vị trí!","Hãy giữ tia laser trên mục tiêu và nhấn nút Trigger, tức nút cò ở phía trước tay cầm, để lựa chọn.","T2.1 – controller tutorial","controller-trigger.wav","Assets/VR/Guidance/Resources/Guidance/Onboarding/Trigger.asset"
+"controller-welcome","Chào mừng đến với phòng thực hành Digital Twin!","Trong môi trường này, bạn sẽ được làm quen với các thiết bị điều khiển, thực hành đấu nối mạch điện và vận hành động cơ bằng PLC.
+
+Trước tiên, hãy làm quen với cách tương tác trong môi trường thực tế ảo.","T2.1 – controller tutorial","controller-welcome.wav","Assets/VR/Guidance/Resources/Guidance/Onboarding/Welcome.asset"
+"HOVER_DEVICE_INTRO","Làm quen hover trên thiết bị","Hãy thử hướng tia laser vào một thiết bị trên mô hình và giữ trong 1 giây để xem tên và chức năng của thiết bị đó.","T3 – first entry to step 1","HOVER_DEVICE_INTRO.wav","Assets/VR/Guidance/Resources/Guidance/T3/HOVER_DEVICE_INTRO.asset"
+"HOVER_GUIDE_INTRO","Bảng hướng dẫn đấu nối","Hãy nhìn sang bên trái.
+
+Đây là bảng hướng dẫn, hiển thị các cặp socket cần kết nối trong bước thực hành hiện tại.
+
+Bạn chỉ cần đối chiếu tên socket trên bảng với tên socket trên mô hình, sau đó chọn lần lượt hai socket bằng Trigger.","T3 – first entry to step 1","HOVER_GUIDE_INTRO.wav","Assets/VR/Guidance/Resources/Guidance/T3/HOVER_GUIDE_INTRO.asset"
+"HOVER_HEADING_INTRO","Thanh thông tin","Hãy quan sát thanh thông tin phía trên mô hình.
+
+Đây là khu vực hiển thị trạng thái hệ thống, tiến trình và kết quả thực hành của bạn.
+
+Bạn có thể giữ tia laser trên từng thành phần để xem thông tin chi tiết.","T3 – first entry to step 1","HOVER_HEADING_INTRO.wav","Assets/VR/Guidance/Resources/Guidance/T3/HOVER_HEADING_INTRO.asset"
+"HOVER_INTRO","Bước 1/4 – Đấu nối mạch điều khiển động cơ","Trước khi bắt đầu, hãy làm quen với các thiết bị và khu vực giao diện trong phòng thực hành.
+
+Bạn có thể xem thông tin bằng cách giữ tia laser trên đối tượng trong 1 giây mà không cần nhấn Trigger.","T3 – first entry to step 1","HOVER_INTRO.wav","Assets/VR/Guidance/Resources/Guidance/T3/HOVER_INTRO.asset"
+"WIRING_READY","Bạn đã sẵn sàng thực hành!","Hãy dựa vào bảng hướng dẫn bên trái để thực hiện các kết nối.
+
+Trong quá trình thực hành, bạn vẫn có thể giữ tia laser trên thiết bị hoặc thành phần giao diện trong 1 giây để xem thông tin.","T3 – first entry to step 1","WIRING_READY.wav","Assets/VR/Guidance/Resources/Guidance/T3/WIRING_READY.asset"
+"HMI_CONTROLS","Điều khiển động cơ","Khu vực điều khiển cho phép bạn lựa chọn chiều quay, khởi động, dừng và thực hiện các chức năng đặt lại của hệ thống. STOP luôn có thể sử dụng trong phần giới thiệu.","T4 – first entry to step 4","HMI_CONTROLS.wav","Assets/VR/Guidance/Resources/Guidance/T4/HMI_CONTROLS.asset"
+"HMI_FEEDBACK","Theo dõi phản hồi","Khu vực hiển thị phản hồi giúp bạn theo dõi vị trí, số vòng quay, tốc độ RPM và các dữ liệu phản hồi từ hệ thống.","T4 – first entry to step 4","HMI_FEEDBACK.wav","Assets/VR/Guidance/Resources/Guidance/T4/HMI_FEEDBACK.asset"
+"HMI_INTRO","Bước 4/4 – Vận hành động cơ","Bạn đã hoàn thành phần đấu nối hệ thống.
+
+Trong bước cuối cùng, bạn sẽ sử dụng giao diện HMI để điều khiển động cơ và thực hiện các bài test theo yêu cầu.
+
+Hãy nhìn sang bên phải. Đây là giao diện HMI dùng để thiết lập thông số, điều khiển và theo dõi hoạt động của động cơ.","T4 – first entry to step 4","HMI_INTRO.wav","Assets/VR/Guidance/Resources/Guidance/T4/HMI_INTRO.asset"
+"HMI_PARAMETERS","Thiết lập thông số","Khu vực thiết lập thông số cho phép bạn nhập vị trí mục tiêu và tốc độ quay của động cơ. Nút SET được sử dụng để xác nhận các thông số đã thiết lập.","T4 – first entry to step 4","HMI_PARAMETERS.wav","Assets/VR/Guidance/Resources/Guidance/T4/HMI_PARAMETERS.asset"
+"HMI_READY","Bạn đã sẵn sàng vận hành động cơ!","Hãy đọc yêu cầu trong bảng test và sử dụng giao diện HMI để thực hiện.
+
+Nếu chưa rõ chức năng của một nút hoặc thành phần giao diện, hãy giữ tia laser trên vị trí đó trong 1 giây để xem thông tin.","T4 – first entry to step 4","HMI_READY.wav","Assets/VR/Guidance/Resources/Guidance/T4/HMI_READY.asset"
+"TEST_PANEL_INTRO","Yêu cầu thực hành và chấm điểm","Hãy quan sát mục điểm ở góc trên bên phải Heading. Sau phần giới thiệu, chọn mục này để mở bảng yêu cầu và kết quả Test 1, Test 2.
+
+Đọc các bước, trạng thái và điểm trước khi vận hành. Bắt đầu chấm khi đấu nối đầy đủ, telemetry sẵn sàng và motor đã dừng. Chấm lại dành cho test chưa đạt còn lượt; test đã đạt được giữ kết quả.
+
+Nút chính có thể chuyển thành Sang Test 2. Xem lại và nộp chỉ khả dụng khi Test 2 đã được giải quyết; thao tác nộp cần xác nhận.","T4 – first entry to step 4","TEST_PANEL_INTRO.wav","Assets/VR/Guidance/Resources/Guidance/T4/TEST_PANEL_INTRO.asset"
+"wiring-demo-connected","Kết nối thành công!","Bạn đã biết cách nối dây trong môi trường VR.
+
+Trong bài thực hành chính, bạn sẽ thực hiện các kết nối theo danh sách cặp socket được yêu cầu.","T2.2 – wiring demo / practice introduction","wiring-demo-connected.wav","Assets/VR/Guidance/Resources/Guidance/WiringDemo/Connected.asset"
+"wiring-demo-introduction","Thử nối một dây điện","Để nối một dây, bạn cần lựa chọn lần lượt hai socket bằng nút Trigger trên tay cầm.
+
+Hãy thử nối Socket A với Socket B.","T2.2 – wiring demo / practice introduction","wiring-demo-introduction.wav","Assets/VR/Guidance/Resources/Guidance/WiringDemo/Introduction.asset"
+"wiring-demo-practiceintroduction","Bài thực hành điều khiển động cơ bằng PLC","Trong bài thực hành này, bạn sẽ đấu nối các thiết bị trong hệ thống, sau đó sử dụng giao diện HMI để điều khiển động cơ.
+
+1. Đấu nối mạch điều khiển động cơ – 6 dây.
+2. Đấu nối encoder – 6 dây.
+3. Đấu nối mạch lực – 3 dây.
+4. Vận hành động cơ bằng HMI.
+
+Hệ thống sẽ ghi nhận kết quả của bạn trong quá trình thực hành.
+
+Phần đấu nối dây có tối đa 5 điểm. Phần vận hành động cơ được đánh giá thông qua các bài test và tiêu chí tương ứng.","T2.2 – wiring demo / practice introduction","wiring-demo-practiceintroduction.wav","Assets/VR/Guidance/Resources/Guidance/WiringDemo/PracticeIntroduction.asset"
+"wiring-demo-retry","Thử lại","Hãy quan sát socket được đánh dấu và thử lại.","T2.2 – wrong demo socket (conditional)","wiring-demo-retry.wav","Assets/VR/Guidance/Resources/Guidance/WiringDemo/Retry.asset"
+"wiring-demo-selecta","Chọn Socket A","Hãy hướng tia laser vào Socket A và nhấn Trigger.","T2.2 – wiring demo / practice introduction","wiring-demo-selecta.wav","Assets/VR/Guidance/Resources/Guidance/WiringDemo/SelectA.asset"
+"wiring-demo-selectb","Bạn đã chọn điểm đầu của dây","Bây giờ hãy chọn Socket B.","T2.2 – wiring demo / practice introduction","wiring-demo-selectb.wav","Assets/VR/Guidance/Resources/Guidance/WiringDemo/SelectB.asset"

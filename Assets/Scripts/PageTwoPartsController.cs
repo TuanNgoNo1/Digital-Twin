@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -21,7 +21,7 @@ public class PageTwoPartsController : MonoBehaviour
         }
     }
 
-    private readonly PartEntry[] parts =
+    private static readonly PartEntry[] parts =
     {
         new PartEntry("PLC Mitsubishi FX3U", "PC3"),
         new PartEntry("HMI Mitsubishi GOT1000", "Display"),
@@ -32,7 +32,7 @@ public class PageTwoPartsController : MonoBehaviour
         new PartEntry("Bảng cắm dây", "Board")
     };
 
-    private readonly string[] partDescriptions =
+    private static readonly string[] partDescriptions =
     {
         "• Trung tâm điều khiển\n• Nhận dữ liệu từ HMI\n• Tính toán tần số/số xung, phát xung qua Y0 và điều hướng qua Y1\n• Đọc tín hiệu Encoder qua bộ đếm tốc độ cao",
         "• Giao diện nhập tốc độ và vị trí/góc quay\n• Chọn chiều quay\n• Điều khiển START/STOP/RESET\n• Hiển thị trạng thái vận hành theo thời gian thực",
@@ -126,11 +126,14 @@ public class PageTwoPartsController : MonoBehaviour
         }
 
         modelRoot.SetParent(null, true);
-        CreateDemoWires();
+        StartScreenWorldSpaceCanvas.NormalizePreviewModel(modelRoot);
         fullModelBounds = CalculateBounds(new[] { modelRoot });
+        CreateDemoWires();
+        foreach (Transform child in modelRoot.GetComponentsInChildren<Transform>(true))
+            child.gameObject.layer = StartScreenWorldSpaceCanvas.PartsPreviewLayer;
         CreatePreviewCamera();
         ConfigureModelViewport(false);
-        FocusImmediate(fullModelBounds, 1.18f);
+        FocusImmediate(fullModelBounds, 1.05f);
         previewCamera.enabled = gameObject.activeInHierarchy;
         lastScreenWidth = Screen.width;
         lastScreenHeight = Screen.height;
@@ -402,6 +405,16 @@ public class PageTwoPartsController : MonoBehaviour
         return rect;
     }
 
+    public static string ComponentId(int index) => parts[index].TransformNames[0];
+    public static string ComponentLabel(int index) => parts[index].Label;
+    public static string ComponentDescription(int index) => partDescriptions[index];
+    public static string[] ComponentTransformNames(int index) => (string[])parts[index].TransformNames.Clone();
+    public void SelectComponent(int index)
+    {
+        if (index >= 0 && index < parts.Length && previewCamera != null && isActiveAndEnabled)
+            SelectPart(index, null);
+    }
+
     private void SelectPart(int index, RectTransform sourceButton)
     {
         if (modelRoot == null || index < 0 || index >= parts.Length)
@@ -498,7 +511,7 @@ public class PageTwoPartsController : MonoBehaviour
         SetDetailMode(false);
         ReleaseOverviewSnapshot();
         ClearHighlight();
-        SetCameraTarget(fullModelBounds, 1.18f);
+        SetCameraTarget(fullModelBounds, 1.05f);
         transition = StartCoroutine(AnimateCameraOnly());
     }
 
@@ -710,6 +723,7 @@ public class PageTwoPartsController : MonoBehaviour
     {
         GameObject cameraObject = new GameObject("PageTwoPreviewCamera", typeof(Camera));
         previewCamera = cameraObject.GetComponent<Camera>();
+        previewCamera.cullingMask = 1 << StartScreenWorldSpaceCanvas.PartsPreviewLayer;
         previewCamera.orthographic = false;
         previewCamera.fieldOfView = 34f;
         previewCamera.clearFlags = CameraClearFlags.SolidColor;
@@ -898,7 +912,7 @@ public class PageTwoPartsController : MonoBehaviour
         lastScreenWidth = Screen.width;
         lastScreenHeight = Screen.height;
         orbitCenter = activeViewBounds.center;
-        orbitDistance = CalculateCameraDistance(activeViewBounds, isShowingDetails ? 1.45f : 1.18f);
+        orbitDistance = CalculateCameraDistance(activeViewBounds, isShowingDetails ? 1.45f : 1.05f);
         UpdateOrbitCamera();
         UpdateClipPlanes(activeViewBounds, previewCamera.transform.position);
     }
@@ -976,6 +990,7 @@ public class PageTwoPartsController : MonoBehaviour
                     continue;
                 }
                 GameObject outline = new GameObject("SelectionOutline", typeof(MeshFilter), typeof(MeshRenderer));
+                outline.layer = source.gameObject.layer;
                 outline.transform.SetParent(source.transform, false);
                 outline.GetComponent<MeshFilter>().sharedMesh = sourceFilter.sharedMesh;
                 MeshRenderer outlineRenderer = outline.GetComponent<MeshRenderer>();
@@ -1019,14 +1034,28 @@ public class PageTwoPartsController : MonoBehaviour
                 {
                     continue;
                 }
+                Bounds rendererBounds = renderer.bounds;
+                if (renderer is LineRenderer line && line.positionCount > 0)
+                {
+                    Vector3 first = line.GetPosition(0);
+                    if (!line.useWorldSpace) first = line.transform.TransformPoint(first);
+                    rendererBounds = new Bounds(first, Vector3.zero);
+                    for (int i = 1; i < line.positionCount; i++)
+                    {
+                        Vector3 point = line.GetPosition(i);
+                        if (!line.useWorldSpace) point = line.transform.TransformPoint(point);
+                        rendererBounds.Encapsulate(point);
+                    }
+                    rendererBounds.Expand(Mathf.Max(line.startWidth, line.endWidth));
+                }
                 if (!hasBounds)
                 {
-                    result = renderer.bounds;
+                    result = rendererBounds;
                     hasBounds = true;
                 }
                 else
                 {
-                    result.Encapsulate(renderer.bounds);
+                    result.Encapsulate(rendererBounds);
                 }
             }
         }

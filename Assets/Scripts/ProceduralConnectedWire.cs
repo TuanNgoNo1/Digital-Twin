@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -6,10 +5,6 @@ public sealed class ProceduralConnectedWire : MonoBehaviour
 {
     private const int PathSegments = 32;
     private const int RadialSegments = 12;
-    private const float SocketClearancePixels = 30f;
-    private const float RouteLaneSpacingPixels = 18f;
-    private const int RouteLaneSearchCount = 18;
-
     private WireBody sourceWire;
     private Color wireColor;
     private float radius;
@@ -53,7 +48,25 @@ public sealed class ProceduralConnectedWire : MonoBehaviour
         Vector3 start = socketStart + surfaceNormal * plugRise;
         Vector3 end = socketEnd + surfaceNormal * plugRise;
 
-        Vector3[] routePoints = BuildSocketAvoidingRoute(start, end, camera);
+        float span = Vector3.Distance(start, end);
+        Vector3 bend = Vector3.down * Mathf.Min(span * 0.07f, 0.035f);
+        var socketA = sourceWire.plugA.connectedSocket;
+        var socketB = sourceWire.plugB.connectedSocket;
+        if (IsSocketPair(socketA, socketB, "24VDC", "SS"))
+        {
+            // Board-left, independent of headset viewing direction.
+            Vector3 boardRight = socketA.transform.right;
+            var board = FindFirstObjectByType<SceneAuthoredWiringBoard>();
+            var supply24 = board != null ? board.sockets.Find(s => s != null && s.socketID == "24VDC") : null;
+            var supply5 = board != null ? board.sockets.Find(s => s != null && s.socketID == "5VDC") : null;
+            if (supply24 != null && supply5 != null)
+            {
+                var horizontal = Vector3.ProjectOnPlane(
+                    supply5.transform.position - supply24.transform.position, Vector3.up);
+                if (horizontal.sqrMagnitude > 0.000001f) boardRight = horizontal.normalized;
+            }
+            bend -= boardRight * Mathf.Min(span * 0.08f, 0.035f);
+        }
 
         int ringCount = PathSegments + 1;
         int capStartIndex = ringCount * RadialSegments;
@@ -66,7 +79,7 @@ public sealed class ProceduralConnectedWire : MonoBehaviour
         for (int pathIndex = 0; pathIndex < ringCount; pathIndex++)
         {
             float t = pathIndex / (float)PathSegments;
-            centers[pathIndex] = EvaluatePolyline(routePoints, t);
+            centers[pathIndex] = Vector3.Lerp(start, end, t) + bend * (4f * t * (1f - t));
         }
 
         for (int pathIndex = 0; pathIndex < ringCount; pathIndex++)
@@ -353,142 +366,11 @@ public sealed class ProceduralConnectedWire : MonoBehaviour
         return terminalCollar ? radius * 1.38f : radius;
     }
 
-    private Vector3[] BuildSocketAvoidingRoute(Vector3 start, Vector3 end, Camera camera)
+    private static bool IsSocketPair(SocketPoint a, SocketPoint b, string first, string second)
     {
-        if (camera == null)
-            return new[] { start, Vector3.Lerp(start, end, 0.5f), end };
-
-        Vector3 startScreen3 = camera.WorldToScreenPoint(start);
-        Vector3 endScreen3 = camera.WorldToScreenPoint(end);
-        Vector2 startScreen = startScreen3;
-        Vector2 endScreen = endScreen3;
-        float routeDepth = (startScreen3.z + endScreen3.z) * 0.5f;
-
-        List<Vector2> obstacles = new List<Vector2>();
-        SocketPoint socketA = sourceWire.plugA.connectedSocket;
-        SocketPoint socketB = sourceWire.plugB.connectedSocket;
-        foreach (SocketPoint socket in FindObjectsByType<SocketPoint>(
-                     // Jack visuals stay visible for the entire board even when
-                     // a legacy step socket group is inactive. Include those
-                     // sockets so the route avoids what the player actually sees.
-                     FindObjectsInactive.Include,
-                     FindObjectsSortMode.None))
-        {
-            if (socket == null || socket == socketA || socket == socketB)
-                continue;
-            Vector3 screen = camera.WorldToScreenPoint(socket.transform.position);
-            if (screen.z > camera.nearClipPlane)
-                obstacles.Add(screen);
-        }
-
-        foreach (WireRoutingObstacle obstacle in FindObjectsByType<WireRoutingObstacle>(
-                     FindObjectsInactive.Include,
-                     FindObjectsSortMode.None))
-        {
-            if (obstacle == null)
-                continue;
-            Vector3 screen = camera.WorldToScreenPoint(obstacle.transform.position);
-            if (screen.z > camera.nearClipPlane)
-                obstacles.Add(screen);
-        }
-
-        List<Vector2[]> candidates = new List<Vector2[]>();
-        float middleX = (startScreen.x + endScreen.x) * 0.5f;
-        float middleY = (startScreen.y + endScreen.y) * 0.5f;
-        AddLaneCandidates(candidates, startScreen, endScreen, middleX, middleY);
-        for (int lane = 1; lane <= RouteLaneSearchCount; lane++)
-        {
-            float offset = lane * RouteLaneSpacingPixels;
-            AddLaneCandidates(candidates, startScreen, endScreen, middleX + offset, middleY + offset);
-            AddLaneCandidates(candidates, startScreen, endScreen, middleX - offset, middleY - offset);
-        }
-
-        Vector2[] best = candidates[0];
-        float bestScore = float.PositiveInfinity;
-        foreach (Vector2[] candidate in candidates)
-        {
-            float score = ScoreRoute(candidate, obstacles);
-            if (score < bestScore)
-            {
-                bestScore = score;
-                best = candidate;
-            }
-        }
-
-        Vector3[] worldRoute = new Vector3[best.Length];
-        for (int i = 0; i < best.Length; i++)
-        {
-            if (i == 0) worldRoute[i] = start;
-            else if (i == best.Length - 1) worldRoute[i] = end;
-            else worldRoute[i] = camera.ScreenToWorldPoint(new Vector3(best[i].x, best[i].y, routeDepth));
-        }
-        return worldRoute;
-    }
-
-    private static void AddLaneCandidates(
-        List<Vector2[]> candidates,
-        Vector2 start,
-        Vector2 end,
-        float verticalLaneX,
-        float horizontalLaneY)
-    {
-        candidates.Add(new[] { start, new Vector2(verticalLaneX, start.y), new Vector2(verticalLaneX, end.y), end });
-        candidates.Add(new[] { start, new Vector2(start.x, horizontalLaneY), new Vector2(end.x, horizontalLaneY), end });
-    }
-
-    private static float ScoreRoute(Vector2[] route, List<Vector2> obstacles)
-    {
-        float score = 0f;
-        float clearanceSquared = SocketClearancePixels * SocketClearancePixels;
-        for (int segment = 0; segment < route.Length - 1; segment++)
-        {
-            Vector2 a = route[segment];
-            Vector2 b = route[segment + 1];
-            float length = Vector2.Distance(a, b);
-            score += length;
-            foreach (Vector2 obstacle in obstacles)
-            {
-                float distanceSquared = DistanceToSegmentSquared(obstacle, a, b);
-                if (distanceSquared < clearanceSquared)
-                    score += 1000000f + (clearanceSquared - distanceSquared) * 1000f;
-            }
-        }
-        return score;
-    }
-
-    private static float DistanceToSegmentSquared(Vector2 point, Vector2 a, Vector2 b)
-    {
-        Vector2 segment = b - a;
-        float lengthSquared = segment.sqrMagnitude;
-        if (lengthSquared < 0.0001f)
-            return (point - a).sqrMagnitude;
-        float t = Mathf.Clamp01(Vector2.Dot(point - a, segment) / lengthSquared);
-        return (point - (a + segment * t)).sqrMagnitude;
-    }
-
-    private static Vector3 EvaluatePolyline(Vector3[] points, float t)
-    {
-        float totalLength = 0f;
-        for (int i = 0; i < points.Length - 1; i++)
-            totalLength += Vector3.Distance(points[i], points[i + 1]);
-
-        if (totalLength <= 0.000001f)
-            return Vector3.Lerp(points[0], points[points.Length - 1], t);
-
-        float remaining = Mathf.Clamp01(t) * totalLength;
-        for (int i = 0; i < points.Length - 1; i++)
-        {
-            float segmentLength = Vector3.Distance(points[i], points[i + 1]);
-            if (segmentLength <= 0.000001f)
-                continue;
-
-            if (remaining <= segmentLength)
-                return Vector3.Lerp(points[i], points[i + 1], remaining / segmentLength);
-
-            remaining -= segmentLength;
-        }
-
-        return points[points.Length - 1];
+        if (a == null || b == null) return false;
+        return (a.socketID == first && b.socketID == second) ||
+               (a.socketID == second && b.socketID == first);
     }
 
     private void OnDestroy()

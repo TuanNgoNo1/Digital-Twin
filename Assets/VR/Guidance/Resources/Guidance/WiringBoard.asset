@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e62f70a0f7a63314f89bd9f54be55f5a, type: 3}
+  m_Name: WiringBoard
+  m_EditorClassIdentifier: Assembly-CSharp::PDTwin.Guidance.GuidanceContent
+  id: wiring-board
+  title: "B\u1EA3ng h\u01B0\u1EDBng d\u1EABn \u0111\u1EA5u n\u1ED1i"
+  body: "B\u1EA3ng n\xE0y hi\u1EC3n th\u1ECB y\xEAu c\u1EA7u \u0111\u1EA5u n\u1ED1i
+    v\xE0 ti\u1EBFn \u0111\u1ED9 c\u1EE7a b\u01B0\u1EDBc hi\u1EC7n t\u1EA1i. \u0110\u1ECDc
+    nh\xE3n c\xE1c c\u1ED5ng tr\xEAn m\xF4 h\xECnh \u0111\u1EC3 th\u1EF1c hi\u1EC7n
+    b\xE0i th\u1EF1c h\xE0nh."
+  mode: 1
+  voice: {fileID: 0}
