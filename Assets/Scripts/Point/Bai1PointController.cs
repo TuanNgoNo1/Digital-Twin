@@ -370,6 +370,22 @@ namespace PDTwin.Point
         private bool submittedLocally;
         private string infrastructureMessage = string.Empty;
 
+        public bool CanReadScore => panel != null && circuitManager != null;
+
+        public (float Total, float Wiring, bool Submitted, int CurrentTest, string Notice) ReadScore()
+        {
+            return (currentScore, PointMath.WiringScore(correctWires, ExpectedWireCount),
+                PDTwinBridge.IsSubmitted || submittedLocally, currentTest + 1, infrastructureMessage);
+        }
+
+        public (string State, int Attempts, float Score, string Result) ReadTest(int index)
+        {
+            TestRecord record = tests[index];
+            bool locked = index > currentTest && !PDTwinBridge.IsSubmitted && !submittedLocally;
+            return (StateLabel(record.state, locked), record.RemainingAttempts, record.bestScore,
+                record.bestEvaluation == null ? null : BuildReadOnlyResult(index, record));
+        }
+
         private IEnumerator Start()
         {
             panel = PointRuntimePanel.Create("BÀI THỰC HÀNH 1 • CHI TIẾT ĐIỂM");

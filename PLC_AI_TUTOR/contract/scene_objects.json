@@ -1,0 +1,9 @@
+{
+  "mock_only": true,
+  "objects": [
+    {
+      "id": "encoder",
+      "label": "Encoder"
+    }
+  ]
+}

@@ -1,4 +1,12 @@
 # Unity-generated state and build output.
+Library/
+Temp/
+Obj/
+Build/
+Builds/
+Build*/
+Logs/
+UserSettings/
 /[Ll]ibrary/
 /[Tt]emp/
 /[Oo]bj/
@@ -9,6 +17,7 @@
 /[Mm]emoryCaptures/
 /[Rr]ecordings/
 /.vs/
+.vs/
 /.idea/
 /.utmp/
 /.gradle/
@@ -49,8 +58,10 @@ webgl-scorm/
 
 # Virtual environments, cache & logs.
 __pycache__/
+**/__pycache__/
 *.pyc
 .venv/
+**/.venv/
 venv/
 env/
 *.log
@@ -58,6 +69,8 @@ env/
 # Local environment secrets.
 .env
 **/.env
+.env.*
+!.env.example
 
 # Browser profiles and temporary staging.
 .codex_stage/

@@ -130,6 +130,9 @@ public class PLCController_v2 : MonoBehaviour
     public MotorTelemetry LatestTelemetry { get; private set; } = new MotorTelemetry();
     public bool IsPiOnline { get; private set; }
 
+    public (float Speed, float Rotations, float Angle, string Mode, string Direction) ReadHmiSettings()
+        => (hmiTargetSpeed, hmiTargetRotations, hmiTargetAngle, selectedMotionMode, LatestTelemetry?.direction);
+
     private struct BehaviourEnabledState
     {
         public MonoBehaviour behaviour;

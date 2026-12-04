@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trợ giảng PLC · Bài 1</title>
+<style>
+  :root {
+    color-scheme: light;
+    font: 16px/1.55 "Segoe UI", system-ui, sans-serif;
+    color: #172923;
+    background: #eff3ef;
+    --accent: #145742;
+    --line: #d0ded5;
+    --muted: #4e645a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  main { max-width: 52rem; margin: auto; padding: clamp(1rem, 5vw, 3rem); }
+  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1.15rem; }
+  h1 { margin: 0; font-size: clamp(1.7rem, 5vw, 2.35rem); line-height: 1.15; letter-spacing: -.035em; }
+  h2 { font-size: 1rem; margin: 0 0 .4rem; }
+  p { margin: 0; }
+  button, textarea, select { font: inherit; }
+  button, select { cursor: pointer; }
+  button:disabled, select:disabled { cursor: wait; opacity: .65; }
+  button:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus-visible {
+    outline: 3px solid #258f6d;
+    outline-offset: 2px;
+  }
+  .panel { padding: clamp(1rem, 4vw, 1.7rem); background: #fff; border: 1px solid var(--line); border-radius: 1rem; }
+  .connection { color: var(--muted); font-size: .9rem; border: 1px solid var(--line); padding: .25rem .65rem; border-radius: 1rem; }
+  .examples { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.2rem; }
+  .example { color: var(--accent); background: #edf6f0; border: 1px solid #c8e1d1; border-radius: .55rem; padding: .45rem .7rem; text-align: left; }
+  .example:hover { background: #dff0e6; }
+  label { display: block; font-weight: 600; }
+  textarea, select { border: 1px solid var(--line); border-radius: .55rem; color: inherit; background: #fff; }
+  textarea { display: block; width: 100%; min-height: 5rem; margin-top: .4rem; padding: .65rem .75rem; resize: vertical; }
+  details { margin: .7rem 0; }
+  details label { margin-top: .35rem; font-weight: 400; }
+  details select { padding: .2rem; margin-left: .4rem; }
+  summary { width: fit-content; cursor: pointer; color: var(--accent); }
+  .controls { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; margin-top: .8rem; }
+  .primary { border: 1px solid var(--accent); border-radius: .55rem; color: #fff; background: var(--accent); padding: .55rem 1rem; font-weight: 650; }
+  .primary:hover { background: #0a4533; }
+  .reset { border: 0; background: none; color: var(--muted); padding: .4rem; text-decoration: underline; }
+  .notice, #progress, .reference { color: var(--muted); font-size: .9rem; }
+  .notice { margin-top: .65rem; }
+  #error { margin-top: .65rem; color: #a02535; }
+  #history { display: grid; gap: .75rem; margin-top: .9rem; }
+  #history:empty { margin-top: 0; }
+  article .question { color: var(--accent); margin-bottom: .4rem; overflow-wrap: anywhere; }
+  article .answer { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .sources { border-top: 1px solid var(--line); margin-top: .85rem; padding-top: .65rem; }
+  .sources ul { margin: .3rem 0 0; padding-left: 1.25rem; }
+  .sources li + li { margin-top: .4rem; }
+  .action { margin-top: .8rem; color: var(--muted); }
+</style>
+<main>
+  <header>
+    <h1>Trợ giảng PLC · Bài 1</h1>
+    <p class="connection" id="connection" role="status">Đang kết nối…</p>
+  </header>
+  <section class="panel" aria-label="Hỏi trợ giảng">
+    <div class="examples" aria-label="Câu hỏi thử">
+      <button type="button" class="example">Encoder phản hồi gì và kênh A B có tác dụng gì?</button>
+      <button type="button" class="example">RST và reset dữ liệu HMI khác nhau gì?</button>
+      <button type="button" class="example">Nên kiểm tra từ đâu khi hai test không đạt?</button>
+    </div>
+    <form id="chat-form">
+      <label for="question">Câu hỏi</label>
+      <textarea id="question" maxlength="1200" placeholder="Nhập câu hỏi về Bài 1" required></textarea>
+      <details>
+        <summary>Ngữ cảnh VR</summary>
+        <label>Bước học
+          <select id="step">
+            <option value="">Chưa chọn</option>
+            <option value="step_1">Bước 1</option>
+            <option value="step_2">Bước 2</option>
+            <option value="step_3">Bước 3</option>
+            <option value="step_4">Bước 4</option>
+          </select>
+        </label>
+        <label>Thiết bị
+          <select id="object">
+            <option value="">Chưa chọn</option>
+            <option value="encoder">Encoder</option>
+          </select>
+        </label>
+      </details>
+      <div class="controls">
+        <button class="primary" id="send" type="submit">Gửi câu hỏi</button>
+        <button class="reset" id="reset-session" type="button">Phiên mới</button>
+        <p id="progress" role="status"></p>
+      </div>
+      <p class="notice" id="notice">Ở chế độ Gemini, câu hỏi và các đoạn KB liên quan được gửi tới Gemini.</p>
+      <p id="error" role="alert" hidden></p>
+    </form>
+  </section>
+  <section id="history" aria-label="Câu trả lời và nguồn" aria-live="polite"></section>
+</main>
+<script src="/tutor-demo.js" defer></script>
+</html>

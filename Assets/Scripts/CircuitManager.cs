@@ -200,6 +200,23 @@ public class CircuitManager : MonoBehaviour
 
     public bool IsPopupVisible => popupVisible || Time.frameCount == popupClosedFrame;
     public bool IsOperationStepVisible => visibleStepIndex == HmiStepIndex;
+    public int VisibleStepNumber => visibleStepIndex + 1;
+    public int PracticeStepNumber => Mathf.Clamp(currentStepIndex + 1, 1, NavigationStepCount);
+    public string SelectedSocketId => selectedSocket != null ? selectedSocket.socketID : null;
+
+    public IEnumerable<(int Step, string First, string Second, bool Correct)> ReadConnectedWires()
+    {
+        for (int index = 0; index < stepRoots.Count; index++)
+        {
+            foreach (WireBody wire in GetStepWires(stepRoots[index]))
+            {
+                var first = wire.plugA?.connectedSocket;
+                var second = wire.plugB?.connectedSocket;
+                if (wire.isFullyConnected && first != null && second != null)
+                    yield return (index + 1, first.socketID, second.socketID, wire.isCorrect);
+            }
+        }
+    }
 
     private void Awake()
     {
