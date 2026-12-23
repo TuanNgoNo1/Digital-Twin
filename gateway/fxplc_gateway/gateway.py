@@ -11,6 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Coroutine
 
 from fxplc.client.FXPLCClient import FXPLCClient
+from fxplc.client.number_type import NumberType
 from fxplc.transports.TransportSerial import TransportSerial
 
 
@@ -21,6 +22,9 @@ HTTP_HOST = os.getenv("FXPLC_HTTP_HOST", "127.0.0.1")
 HTTP_PORT = int(os.getenv("FXPLC_HTTP_PORT", "5001"))
 ALLOW_WRITES = os.getenv("FXPLC_ALLOW_WRITES", "0") == "1"
 PULSE_SECONDS = float(os.getenv("FXPLC_PULSE_SECONDS", "0.1"))
+ENCODER_PULSES_PER_REV = float(os.getenv("FXPLC_ENCODER_PULSES_PER_REV", "5000"))
+SPEED_SAMPLE_SECONDS = float(os.getenv("FXPLC_SPEED_SAMPLE_SECONDS", "0.1"))
+MAX_PULSE_FREQUENCY = int(os.getenv("FXPLC_MAX_PULSE_FREQUENCY", "100000"))
 
 BIT_START = "M1"
 BIT_FWD = "M2"
@@ -34,10 +38,19 @@ BIT_SPEED_UP = "M15"
 BIT_SPEED_DOWN = "M16"
 BIT_STOP = "M17"
 
-REG_PULSES = "D104"
-REG_ROT = "D112"
-REG_ANGLE = "D114"
-REG_SPEED = "D128"
+REG_PLSY_FREQUENCY = "D100"
+REG_TARGET_PULSES = "D104"
+REG_PLSY_PULSES = "D110"
+REG_TARGET_ROTATIONS = "D112"
+REG_TARGET_ANGLE = "D114"
+REG_PULSE_FREQUENCY_LEGACY = "D128"
+REG_SPEED_SET = "D146"
+REG_ENCODER_COUNT = "D120"
+REG_FEEDBACK_ROTATIONS = "D124"
+REG_SPEED_SAMPLE_LEGACY = "D164"
+REG_SPEED_SAMPLE = "D210"
+REG_SPEED_SAMPLE_SIGNED = "D220"
+REG_FEEDBACK_ANGLE = "D230"
 
 
 def utc_now() -> str:
@@ -59,9 +72,16 @@ class PlcRuntime:
             "action": "",
             "running": False,
             "speedRpm": 0,
+            "setSpeedRpm": 0,
+            "pulseFrequency": 0,
             "count": 0,
             "rotations": 0,
             "angle": 0,
+            "encoderCount": 0,
+            "rotationsExact": 0,
+            "pulsesPerSample": 0,
+            "speedRawD164": 0,
+            "motionMode": "",
             "direction": "forward",
             "backendSynced": False,
             "backendStatus": "STARTING",
@@ -98,12 +118,23 @@ class PlcRuntime:
     async def read_int(self, register: str) -> int:
         return await self.require_client().read_int(register)
 
+    async def read_dint(self, register: str) -> int:
+        return int(
+            await self.require_client().read_number(register, NumberType.DoubleWordSigned)
+        )
+
     async def read_bit(self, register: str) -> bool:
         return await self.require_client().read_bit(register)
 
     async def write_int(self, register: str, value: int) -> None:
         self.require_writes()
         await self.require_client().write_int(register, value)
+
+    async def write_dint(self, register: str, value: int) -> None:
+        self.require_writes()
+        await self.require_client().write_number(
+            register, value, NumberType.DoubleWordSigned
+        )
 
     async def write_bit(self, register: str, value: bool) -> None:
         self.require_writes()
@@ -121,15 +152,66 @@ class PlcRuntime:
 
     async def telemetry(self) -> dict[str, Any]:
         errors: list[str] = []
-        try:
-            self.state["speedRpm"] = await self.read_int(REG_SPEED)
-        except Exception as exc:
-            errors.append(f"{REG_SPEED}: {exc}")
-        try:
-            self.state["count"] = await self.read_int(REG_PULSES)
-        except Exception as exc:
-            errors.append(f"{REG_PULSES}: {exc}")
 
+        encoder_count = 0
+        speed_sample = 0
+        try:
+            encoder_count = await self.read_dint(REG_ENCODER_COUNT)
+            self.state["count"] = encoder_count
+            self.state["encoderCount"] = encoder_count
+            self.state["rotationsExact"] = encoder_count / ENCODER_PULSES_PER_REV
+        except Exception as exc:
+            errors.append(f"{REG_ENCODER_COUNT}: {exc}")
+
+        try:
+            self.state["rotations"] = await self.read_dint(REG_FEEDBACK_ROTATIONS)
+        except Exception as exc:
+            errors.append(f"{REG_FEEDBACK_ROTATIONS}: {exc}")
+            self.state["rotations"] = int(encoder_count / ENCODER_PULSES_PER_REV)
+
+        try:
+            self.state["angle"] = await self.read_dint(REG_FEEDBACK_ANGLE)
+        except Exception as exc:
+            errors.append(f"{REG_FEEDBACK_ANGLE}: {exc}")
+            self.state["angle"] = int(encoder_count * 360 / ENCODER_PULSES_PER_REV)
+
+        try:
+            self.state["setSpeedRpm"] = await self.read_int(REG_SPEED_SET)
+        except Exception as exc:
+            errors.append(f"{REG_SPEED_SET}: {exc}")
+
+        try:
+            self.state["pulseFrequency"] = await self.read_dint(REG_PLSY_FREQUENCY)
+        except Exception as exc:
+            errors.append(f"{REG_PLSY_FREQUENCY}: {exc}")
+
+        try:
+            speed_sample = await self.read_dint(REG_SPEED_SAMPLE)
+        except Exception as exc:
+            errors.append(f"{REG_SPEED_SAMPLE}: {exc}")
+
+        try:
+            signed_speed_sample = await self.read_dint(REG_SPEED_SAMPLE_SIGNED)
+            if speed_sample == 0 and signed_speed_sample != 0:
+                speed_sample = signed_speed_sample
+        except Exception as exc:
+            errors.append(f"{REG_SPEED_SAMPLE_SIGNED}: {exc}")
+
+        try:
+            d164_sample = await self.read_int(REG_SPEED_SAMPLE_LEGACY)
+            self.state["speedRawD164"] = d164_sample
+            if speed_sample == 0 and d164_sample != 0:
+                speed_sample = d164_sample
+        except Exception as exc:
+            errors.append(f"{REG_SPEED_SAMPLE_LEGACY}: {exc}")
+
+        self.state["pulsesPerSample"] = speed_sample
+        measured_speed_rpm = round(
+            abs(speed_sample) * 60 / ENCODER_PULSES_PER_REV / SPEED_SAMPLE_SECONDS,
+            2,
+        )
+
+        move_finished_by_timer = False
         if (
             self.state["running"]
             and self.move_end_monotonic is not None
@@ -137,6 +219,22 @@ class PlcRuntime:
         ):
             self.state["running"] = False
             self.move_end_monotonic = None
+            move_finished_by_timer = True
+
+        if measured_speed_rpm > 0.5 and not move_finished_by_timer:
+            self.state["running"] = True
+
+        set_speed_rpm = float(self.state.get("setSpeedRpm") or 0)
+        if (
+            self.state["running"]
+            and set_speed_rpm > 0
+            and measured_speed_rpm < set_speed_rpm * 0.5
+        ):
+            self.state["speedRpm"] = round(set_speed_rpm, 2)
+        elif move_finished_by_timer:
+            self.state["speedRpm"] = 0
+        else:
+            self.state["speedRpm"] = measured_speed_rpm
 
         self.state["timestamp"] = utc_now()
         self.state["backendSynced"] = not errors
@@ -146,16 +244,27 @@ class PlcRuntime:
     async def debug(self) -> dict[str, Any]:
         result: dict[str, Any] = {}
         int_registers = {
-            "D128_speedSet": "D128",
-            "D104_pulses": "D104",
+            "D104_targetPulses": "D104",
             "D112_rotationsSet": "D112",
             "D114_angleSet": "D114",
-            "D146_angleSet": "D146",
+            "D128_pulseFrequencyLegacy": REG_PULSE_FREQUENCY_LEGACY,
+            "D146_speedSetRpm": "D146",
             "D164_encPer100ms": "D164",
+        }
+        dword_registers = {
+            "D100_plsyFrequency": REG_PLSY_FREQUENCY,
+            "D110_plsyPulses": REG_PLSY_PULSES,
+            "D120_encoderCount": "D120",
+            "D124_rotationsFeedback": "D124",
+            "D210_speedSample": "D210",
+            "D220_speedSampleSigned": "D220",
+            "D230_angleFeedback": "D230",
         }
         bit_registers = {
             "M1_run": "M1",
             "M2_fwd": "M2",
+            "M4_runRotMode": "M4",
+            "M5_runAngleMode": "M5",
             "M8_rev": "M8",
             "M12_rstCnt": "M12",
             "M13_rstAll": "M13",
@@ -165,6 +274,8 @@ class PlcRuntime:
         }
         for key, register in int_registers.items():
             result[key] = await self._debug_value(self.read_int(register))
+        for key, register in dword_registers.items():
+            result[key] = await self._debug_value(self.read_dint(register))
         for key, register in bit_registers.items():
             result[key] = await self._debug_value(self.read_bit(register))
         return result
@@ -185,25 +296,57 @@ class PlcRuntime:
                 self.state[key] = command[key]
 
         if action == "ON":
-            await self.pulse_direction(str(command.get("direction", "forward")))
+            requested_speed = float(command.get("speed", 0))
+            if requested_speed <= 0:
+                raise ValueError("speed must be greater than 0 RPM")
+            speed_value = max(1, min(100, int(requested_speed)))
             rotations = float(command.get("rotations", 0))
             angle = float(command.get("angle", 0))
-            if rotations > 0:
-                self.state["rotations"] = rotations
-                await self.write_int(REG_ROT, int(rotations))
+            mode = str(command.get("mode", self.state.get("motionMode", ""))).lower()
+            if mode == "rotations" or (not mode and rotations > 0):
+                if rotations <= 0:
+                    raise ValueError("rotations must be greater than 0")
+                self.state["motionMode"] = "rotations"
+                pulse_count = int(round(rotations * ENCODER_PULSES_PER_REV))
+            elif mode == "angle" or (not mode and angle > 0):
+                if angle <= 0:
+                    raise ValueError("angle must be greater than 0")
+                self.state["motionMode"] = "angle"
+                pulse_count = int(round(angle * ENCODER_PULSES_PER_REV / 360))
+            else:
+                raise ValueError("mode must be rotations or angle with a positive target")
+
+            pulse_frequency = int(
+                round(speed_value * ENCODER_PULSES_PER_REV / 60)
+            )
+            if pulse_frequency <= 0 or pulse_frequency > MAX_PULSE_FREQUENCY:
+                raise ValueError(
+                    f"calculated pulse frequency {pulse_frequency} is outside "
+                    f"1..{MAX_PULSE_FREQUENCY} Hz"
+                )
+            if pulse_count <= 0 or pulse_count > 2_147_483_647:
+                raise ValueError("calculated pulse count is outside DPLSY range")
+
+            await self.pulse_direction(str(command.get("direction", "forward")))
+            self.state["setSpeedRpm"] = speed_value
+            await self.write_int(REG_SPEED_SET, speed_value)
+            await self.write_dint(REG_PLSY_FREQUENCY, pulse_frequency)
+            await self.write_dint(REG_PLSY_PULSES, pulse_count)
+
+            if self.state["motionMode"] == "rotations":
+                await self.write_int(REG_TARGET_ROTATIONS, int(rotations))
+                await self.write_int(REG_TARGET_ANGLE, 0)
+                await self.write_bit(BIT_RUN_ANGLE, False)
                 await self.pulse(BIT_RUN_ROT)
-            elif angle > 0:
-                self.state["angle"] = angle
-                await self.write_int(REG_ANGLE, int(angle))
+            else:
+                await self.write_int(REG_TARGET_ANGLE, int(angle))
+                await self.write_int(REG_TARGET_ROTATIONS, 0)
+                await self.write_bit(BIT_RUN_ROT, False)
                 await self.pulse(BIT_RUN_ANGLE)
             await self.pulse(BIT_START)
             self.state["running"] = True
-            frequency = await self.read_int(REG_SPEED)
-            pulses = rotations * 5000 + angle * 5000 / 360
             self.move_end_monotonic = (
-                time.monotonic() + pulses / frequency + 0.5
-                if frequency > 0 and pulses > 0
-                else None
+                time.monotonic() + pulse_count / pulse_frequency + 0.5
             )
         elif action == "OFF":
             await self.write_bit(BIT_START, False)
@@ -215,14 +358,37 @@ class PlcRuntime:
             register = BIT_SPEED_UP if action == "SPEED_UP" else BIT_SPEED_DOWN
             for _ in range(count):
                 await self.pulse(register)
+        elif action == "SET_SPEED":
+            value = max(1, min(100, int(float(command.get("speed", 1)))))
+            self.state["setSpeedRpm"] = value
+            await self.write_int(REG_SPEED_SET, value)
+            pulse_frequency = int(round(value * ENCODER_PULSES_PER_REV / 60))
+            await self.write_dint(REG_PLSY_FREQUENCY, pulse_frequency)
         elif action == "SET_ROTATIONS":
             value = float(command.get("rotations", 0))
-            self.state["rotations"] = value
-            await self.write_int(REG_ROT, int(value))
+            if value <= 0:
+                raise ValueError("rotations must be greater than 0")
+            self.state["motionMode"] = "rotations"
+            await self.write_int(REG_TARGET_ROTATIONS, int(value))
+            await self.write_int(REG_TARGET_ANGLE, 0)
+            await self.write_dint(
+                REG_PLSY_PULSES, int(round(value * ENCODER_PULSES_PER_REV))
+            )
+            await self.write_bit(BIT_RUN_ANGLE, False)
+            await self.pulse(BIT_RUN_ROT)
         elif action == "SET_ANGLE":
             value = float(command.get("angle", 0))
-            self.state["angle"] = value
-            await self.write_int(REG_ANGLE, int(value))
+            if value <= 0:
+                raise ValueError("angle must be greater than 0")
+            self.state["motionMode"] = "angle"
+            await self.write_int(REG_TARGET_ANGLE, int(value))
+            await self.write_int(REG_TARGET_ROTATIONS, 0)
+            await self.write_dint(
+                REG_PLSY_PULSES,
+                int(round(value * ENCODER_PULSES_PER_REV / 360)),
+            )
+            await self.write_bit(BIT_RUN_ROT, False)
+            await self.pulse(BIT_RUN_ANGLE)
         elif action == "SET_DIRECTION":
             await self.pulse_direction(str(command.get("direction", "forward")))
         elif action == "RESET_COUNTER":
@@ -230,7 +396,16 @@ class PlcRuntime:
         elif action == "RESET":
             await self.pulse(BIT_RESET_ALL)
         elif action == "ERR_RESET":
-            await self.pulse(BIT_ERR_RESET)
+            await self.pulse(BIT_RESET_ALL)
+            await self.write_int(REG_TARGET_ROTATIONS, 0)
+            await self.write_int(REG_TARGET_ANGLE, 0)
+            await self.write_int(REG_SPEED_SET, 0)
+            await self.write_dint(REG_PLSY_FREQUENCY, 0)
+            await self.write_dint(REG_PLSY_PULSES, 0)
+            await self.write_bit(BIT_RUN_ROT, False)
+            await self.write_bit(BIT_RUN_ANGLE, False)
+            self.state["motionMode"] = ""
+            self.state["setSpeedRpm"] = 0
         else:
             raise ValueError(f"Unsupported action: {action}")
         return self.state
